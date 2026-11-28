@@ -1,53 +1,43 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <style>
-        body {
-            background: #111827;
-            color: #e5e7eb;
-            font-family: Arial, sans-serif;
-            padding: 20px;
-        }
-        .dashboard {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 16px;
-        }
-        .card {
-            background: #1f2937;
-            padding: 20px;
-            border-radius: 12px;
-        }
-        h2 { font-size: 16px; }
-        .value {
-            font-size: 28px;
-            color: #60a5fa;
-        }
-    </style>
+    <link rel="stylesheet" href="./dashboard.css">
+    <script src="./dashboard.js" defer></script>
 </head>
 <body>
-    <h1>Macro Monitor</h1>
-    <p>Personal Financial Dashboard</p>
-    <div class="dashboard">
-        <div class="card">
-            <h2>Financial Stress Index</h2>
-            <div class="value">--</div>
-        </div>
-        <div class="card">
-            <h2>BBB Credit Spread</h2>
-            <div class="value">--</div>
-        </div>
-        <div class="card">
-            <h2>CCC Credit Spread</h2>
-            <div class="value">--</div>
-        </div>
-        <div class="card">
-            <h2>10Y Treasury Yield</h2>
-            <div class="value">--</div>
-        </div>
-    </div>
+    <main class="dashboard">
+        <header class="masthead">
+            <h1>Macro Monitor</h1>
+        </header>
+        <section class="card" aria-labelledby="curve-title">
+            <header class="card-header">
+                <h2 id="curve-title">Nominal Yield Curve</h2>
+                <p>U.S. Treasury par yields across 14 maturities</p>
+            </header>
+            <p id="status" class="status" role="status">Loading Treasury yield curves…</p>
+            <div id="curve-content" hidden>
+                <ul id="legend" class="legend" aria-label="Curve dates"></ul>
+                <figure>
+                    <svg id="curve-chart" role="img" aria-label="Four U.S. Treasury nominal yield curves by maturity. Exact rates are listed below."></svg>
+                    <figcaption>Maturity · Yield in percent</figcaption>
+                </figure>
+                <details>
+                    <summary>View all yields</summary>
+                    <table id="yield-table">
+                        <caption class="sr-only">Treasury par yields by maturity and observation date</caption>
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </details>
+            </div>
+            <footer class="card-footer">
+                <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Department of the Treasury</a>
+                <span>Scheduled for 9:00 a.m. New York time on NYSE trading days</span>
+            </footer>
+        </section>
+    </main>
 </body>
 </html>
