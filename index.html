@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=8">
+    <link rel="stylesheet" href="./dashboard.css?v=9">
     <script src="./display-settings.js?v=1" defer></script>
     <script src="./dashboard.js?v=5" defer></script>
     <script src="./market-tracker.js?v=2" defer></script>
-    <script src="./sector-rotation.js?v=4" defer></script>
+    <script src="./sector-rotation.js?v=5" defer></script>
 </head>
 <body class="dashboard-shell">
     <header class="masthead">
@@ -92,10 +92,15 @@
         <section id="sector-rotation" class="card" aria-labelledby="rrg-title">
             <header class="card-header">
                 <h2 id="rrg-title">Sector Rotation</h2>
-                <p>1 month · 11 sectors and the PHLX Semiconductor Index vs SPY</p>
+                <p>11 sectors and the PHLX Semiconductor Index vs SPY</p>
             </header>
             <p id="rrg-status" class="status" role="status">Loading sector rotation…</p>
             <div id="rrg-content" hidden>
+                <div id="rrg-periods" class="tracker-views rrg-periods" role="group" aria-label="Sector rotation time window">
+                    <button type="button" data-months="1" aria-pressed="true">1M</button>
+                    <button type="button" data-months="3" aria-pressed="false">3M</button>
+                    <button type="button" data-months="6" aria-pressed="false">6M</button>
+                </div>
                 <div class="rrg-grid">
                     <section class="rrg-panel" aria-labelledby="rrg-graph-heading">
                         <h3 id="rrg-graph-heading">Relative Rotation Graph</h3>

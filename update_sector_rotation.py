@@ -195,10 +195,10 @@ def build_snapshot(data, cutoff):
     common = sorted(set.intersection(*(set(series) for series in data.values())))
     if not common or cutoff - common[-1] > timedelta(days=7):
         raise ValueError("The shared SPY/sector NAV history is missing or stale")
-    window_start = months_before(common[-1], 1)
+    window_start = months_before(common[-1], 6)
     daily = [day for day in common if day >= window_start]
     if len(daily) < 2 or daily[0] - window_start > timedelta(days=7):
-        raise ValueError("The one-month window lacks enough observations")
+        raise ValueError("The six-month window lacks enough daily observations")
 
     weeks = {}
     for day in common:
@@ -207,7 +207,7 @@ def build_snapshot(data, cutoff):
     weekly = list(weeks.values())
     trail = [day for day in weekly if day >= window_start]
     if len(trail) < 2:
-        raise ValueError("The one-month window lacks enough weekly observations")
+        raise ValueError("The six-month window lacks enough weekly observations")
     sectors = []
     for ticker, (name, label) in SERIES.items():
         relative = {day: data[ticker][day] / data[BENCHMARK][day] for day in common}
@@ -237,7 +237,7 @@ def main():
         return
     cutoff = today - timedelta(days=1) if args.scheduled else today
     # Keep the longer lookback for the RRG-Lite calculation. The public
-    # snapshot only contains the latest calendar month of observations.
+    # snapshot only contains the latest six calendar months of observations.
     start = months_before(cutoff, 18)
     with ThreadPoolExecutor(max_workers=4) as workers:
         moves = dict(workers.map(lambda ticker: load_ticker(ticker, start, cutoff), [BENCHMARK, *SERIES]))

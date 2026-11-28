@@ -4,6 +4,7 @@
     const palette = ["#2F467A", "#1B8B77", "#F06A5A", "#4DBBD5", "#F5B297", "#C7BCF5",
         "#8751A6", "#A27600", "#536D43", "#B94F93", "#087799", "#944226"];
     const byId = (id) => document.getElementById(`rrg-${id}`);
+    const periodButtons = [...byId("periods").querySelectorAll("button")];
     const rotationChart = byId("chart");
     const relativeChart = byId("relative");
     const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -13,8 +14,10 @@
     function validSnapshot(data) {
         const daily = data.daily_dates;
         const weekly = data.weekly_dates;
-        return data.benchmark === "SPY" && isoDate.test(data.date) &&
-            daily?.length >= 2 && daily.length <= 24 && weekly?.length >= 2 && weekly.length <= 6 &&
+        if (data.benchmark !== "SPY" || !isoDate.test(data.date)) return false;
+        const firstGap = Date.parse(daily?.[0]) - Date.parse(priorMonth(data.date, 6));
+        return firstGap >= 0 && firstGap <= 7 * 86_400_000 &&
+            daily?.length >= 2 && weekly?.length >= 2 &&
             daily.at(-1) === data.date && weekly.at(-1) === data.date &&
             daily.every((day, index) => isoDate.test(day) && (!index || daily[index - 1] < day)) &&
             weekly.every((day, index) => isoDate.test(day) && (!index || weekly[index - 1] < day)) &&
@@ -24,6 +27,12 @@
                 /^[A-Z]{3,4}$/.test(ticker) && typeof name === "string" && typeof label === "string" &&
                 relative?.length === daily.length && relative.every((value) => Number.isFinite(value) && value > 0) &&
                 rotation?.length === weekly.length && rotation.every((point) => point.length === 2 && point.every(Number.isFinite)));
+    }
+
+    function priorMonth(day, count) {
+        const [year, month, date] = day.split("-").map(Number);
+        const last = new Date(Date.UTC(year, month - count, 0)).getUTCDate();
+        return new Date(Date.UTC(year, month - 1 - count, Math.min(date, last))).toISOString().slice(0, 10);
     }
 
     function smooth(values, radius) {
@@ -110,7 +119,7 @@
             const group = svg("g", { class: "rrg-trail", "data-symbol": ticker });
             const line = trace(points, color, 1.35);
             line.setAttribute("class", "rrg-complete-trail");
-            line.setAttribute("opacity", .35);
+            line.setAttribute("opacity", .52);
             const recent = trace(points.slice(-4), color, 1.9);
             recent.setAttribute("opacity", .9);
             const end = svg("circle", { cx, cy, r: 4, fill: color, stroke: "white", "stroke-width": 1.2 });
@@ -190,20 +199,11 @@
 
     function startCharts(data) {
         const sectors = data.sectors.map((sector, index) => ({ ...sector, color: palette[index] }));
-        const trails = sectors.map((sector) => {
-            const x = smooth(sector.rotation.map(([value]) => value), 1);
-            const y = smooth(sector.rotation.map(([, value]) => value), 1);
-            return { ...sector, trail: x.map((value, index) => [value, y[index]]) };
-        });
-        const ordered = sectors.map((sector) => {
-            const indexed = sector.relative.map((value) => 100 * (value / sector.relative[0]));
-            return { ...sector, indexed, displayed: smooth(indexed, 2) };
-        }).sort((a, b) => (b.indexed.at(-1) - a.indexed.at(-1)) || a.ticker.localeCompare(b.ticker));
         const hidden = new Set();
-        let top, bottom;
+        let trails, ordered, dates, top, bottom;
         function display() {
             drawRotation(trails, data.date, hidden);
-            drawRelative([...top, ...bottom], data.daily_dates, top.length);
+            drawRelative([...top, ...bottom], dates, top.length);
         }
 
         function update() {
@@ -219,6 +219,29 @@
             rankings.replaceChildren(...groups);
             byId("selection").hidden = visible.length !== 0;
             display();
+        }
+
+        function setWindow(months) {
+            const start = priorMonth(data.date, months);
+            const dailyStart = data.daily_dates.findIndex((day) => day >= start);
+            const weeklyStart = data.weekly_dates.findIndex((day) => day >= start);
+            dates = data.daily_dates.slice(dailyStart);
+
+            // Every window uses the same light filter as the one-month view.
+            trails = sectors.map((sector) => {
+                const points = sector.rotation.slice(weeklyStart);
+                const x = smooth(points.map(([value]) => value), 1);
+                const y = smooth(points.map(([, value]) => value), 1);
+                return { ...sector, trail: x.map((value, index) => [value, y[index]]) };
+            });
+            ordered = sectors.map((sector) => {
+                const indexed = sector.relative.slice(dailyStart).map((value) => 100 * (value / sector.relative[dailyStart]));
+                return { ...sector, indexed, displayed: smooth(indexed, 2) };
+            }).sort((a, b) => (b.indexed.at(-1) - a.indexed.at(-1)) || a.ticker.localeCompare(b.ticker));
+            for (const button of periodButtons) {
+                button.setAttribute("aria-pressed", Number(button.dataset.months) === months);
+            }
+            update();
         }
 
         for (const { ticker, name, label, color } of sectors) {
@@ -238,7 +261,8 @@
         }
         byId("observation").textContent = `Data as of ${data.date}`;
         byId("content").hidden = false;
-        update();
+        for (const button of periodButtons) button.addEventListener("click", () => setWindow(Number(button.dataset.months)));
+        setWindow(1);
         new ResizeObserver(display).observe(byId("content"));
     }
 
