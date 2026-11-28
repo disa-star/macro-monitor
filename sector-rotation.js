@@ -2,7 +2,7 @@
 
 (() => {
     const palette = ["#2F467A", "#1B8B77", "#F06A5A", "#4DBBD5", "#F5B297", "#C7BCF5",
-        "#8751A6", "#A27600", "#536D43", "#B94F93", "#087799"];
+        "#8751A6", "#A27600", "#536D43", "#B94F93", "#087799", "#944226"];
     const byId = (id) => document.getElementById(`rrg-${id}`);
     const rotationChart = byId("chart");
     const relativeChart = byId("relative");
@@ -18,7 +18,8 @@
             daily.at(-1) === data.date && weekly.at(-1) === data.date &&
             daily.every((day, index) => isoDate.test(day) && (!index || daily[index - 1] < day)) &&
             weekly.every((day, index) => isoDate.test(day) && (!index || weekly[index - 1] < day)) &&
-            data.sectors?.length === 11 && new Set(data.sectors.map(({ ticker }) => ticker)).size === 11 &&
+            data.sectors?.length === 12 && new Set(data.sectors.map(({ ticker }) => ticker)).size === 12 &&
+            data.sectors.some(({ ticker }) => ticker === "XSOX") &&
             data.sectors.every(({ ticker, name, label, relative, rotation }) =>
                 /^[A-Z]{3,4}$/.test(ticker) && typeof name === "string" && typeof label === "string" &&
                 relative?.length === daily.length && relative.every((value) => Number.isFinite(value) && value > 0) &&
@@ -61,7 +62,7 @@
             "stroke-linejoin": "round", "stroke-dasharray": dash });
     }
 
-    function drawRotation(sectors, date, selected) {
+    function drawRotation(sectors, date, hidden) {
         const { width, height } = size(rotationChart);
         if (!width) return;
         const left = 48, right = width - 9, top = 9, bottom = height - 41;
@@ -102,18 +103,17 @@
         nodes.push(svg("text", { x: midX, y: height - 3, "text-anchor": "middle", ...label }, "RS-Ratio"));
         nodes.push(svg("text", { transform: `translate(12 ${midY}) rotate(-90)`, "text-anchor": "middle", ...label }, "RS-Momentum"));
 
-        const order = selected ? [...sectors.filter(({ ticker }) => ticker !== selected),
-            sectors.find(({ ticker }) => ticker === selected)] : sectors;
-        for (const { ticker, name, color, trail } of order) {
+        for (const { ticker, name, color, trail } of sectors) {
+            if (hidden.has(ticker)) continue;
             const points = trail.map(([ratio, momentum]) => [x(ratio), y(momentum)]);
             const [cx, cy] = points.at(-1);
-            const group = svg("g", { class: "rrg-trail", "data-symbol": ticker, opacity: selected && ticker !== selected ? .15 : 1 });
-            const line = trace(points, color, ticker === selected ? 2.4 : 1.35);
+            const group = svg("g", { class: "rrg-trail", "data-symbol": ticker });
+            const line = trace(points, color, 1.35);
             line.setAttribute("class", "rrg-complete-trail");
-            line.setAttribute("opacity", ticker === selected ? .58 : .35);
-            const recent = trace(points.slice(-4), color, ticker === selected ? 3 : 1.9);
+            line.setAttribute("opacity", .35);
+            const recent = trace(points.slice(-4), color, 1.9);
             recent.setAttribute("opacity", .9);
-            const end = svg("circle", { cx, cy, r: ticker === selected ? 5.5 : 4, fill: color, stroke: "white", "stroke-width": 1.2 });
+            const end = svg("circle", { cx, cy, r: 4, fill: color, stroke: "white", "stroke-width": 1.2 });
             const [ratio, momentum] = trail.at(-1);
             end.append(svg("title", {}, `${ticker} · ${name} · ${date} · RS-Ratio ${ratio.toFixed(2)} · RS-Momentum ${momentum.toFixed(2)}`));
             group.append(line, recent, end);
@@ -122,7 +122,7 @@
         finish(rotationChart, width, height, nodes);
     }
 
-    function drawRelative(ranked, days) {
+    function drawRelative(ranked, days, topCount) {
         const { width, height } = size(relativeChart);
         if (!width) return;
         const left = 34, right = width - 20, top = 11, bottom = height - 25;
@@ -150,7 +150,7 @@
             nodes.push(svg("text", { x: x(date), y: height - 7, "text-anchor": "middle", ...label }, shortDate.format(date)));
         }
         for (const [i, { ticker, name, color, indexed, displayed }] of ranked.entries()) {
-            const line = trace(displayed.map((value, point) => [x(dates[point]), y(value)]), color, 2.15, i < 3 ? "" : "5 3");
+            const line = trace(displayed.map((value, point) => [x(dates[point]), y(value)]), color, 2.15, i < topCount ? "" : "5 3");
             line.setAttribute("class", "rrg-relative-trace");
             line.setAttribute("data-symbol", ticker);
             line.append(svg("title", {}, `${ticker} · ${name} · ${changeValue.format(indexed.at(-1) - 100)}% vs SPY`));
@@ -195,42 +195,50 @@
             const y = smooth(sector.rotation.map(([, value]) => value), 1);
             return { ...sector, trail: x.map((value, index) => [value, y[index]]) };
         });
-        const ordered = sectors.map((sector) => ({
-            ...sector, indexed: sector.relative.map((value) => 100 * (value / sector.relative[0])),
-        })).sort((a, b) => (b.indexed.at(-1) - a.indexed.at(-1)) || a.ticker.localeCompare(b.ticker));
-        const ranked = [...ordered.slice(0, 3), ...ordered.slice(-3).reverse()]
-            .map((sector) => ({ ...sector, displayed: smooth(sector.indexed, 2) }));
-        let selected = null;
-        const controls = new Map();
+        const ordered = sectors.map((sector) => {
+            const indexed = sector.relative.map((value) => 100 * (value / sector.relative[0]));
+            return { ...sector, indexed, displayed: smooth(indexed, 2) };
+        }).sort((a, b) => (b.indexed.at(-1) - a.indexed.at(-1)) || a.ticker.localeCompare(b.ticker));
+        const hidden = new Set();
+        let top, bottom;
         function display() {
-            drawRotation(trails, data.date, selected);
-            drawRelative(ranked, data.daily_dates);
+            drawRotation(trails, data.date, hidden);
+            drawRelative([...top, ...bottom], data.daily_dates, top.length);
         }
 
-        for (const { ticker, name, label, color, rotation } of sectors) {
+        function update() {
+            const visible = ordered.filter(({ ticker }) => !hidden.has(ticker));
+            const topCount = Math.min(3, Math.ceil(visible.length / 2));
+            const bottomCount = Math.min(3, visible.length - topCount);
+            top = visible.slice(0, topCount);
+            bottom = visible.slice(visible.length - bottomCount).reverse();
+            const rankings = byId("rankings");
+            rankings.hidden = visible.length === 0;
+            const groups = top.length ? [ranking(`Top ${top.length}`, top)] : [];
+            if (bottom.length) groups.push(ranking(`Bottom ${bottom.length}`, bottom));
+            rankings.replaceChildren(...groups);
+            byId("selection").hidden = visible.length !== 0;
+            display();
+        }
+
+        for (const { ticker, name, label, color } of sectors) {
             const button = document.createElement("button");
             button.type = "button";
             button.lang = "zh-CN";
             button.title = `${ticker} · ${name}`;
             button.setAttribute("aria-label", `${label} · ${ticker}`);
-            button.setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-pressed", "true");
             button.append(swatch(color), label);
             button.addEventListener("click", () => {
-                selected = selected === ticker ? null : ticker;
-                for (const [symbol, control] of controls) control.setAttribute("aria-pressed", symbol === selected);
-                const note = byId("selection");
-                const [ratio, momentum] = rotation.at(-1);
-                note.textContent = `${label} · ${ticker} · RS-Ratio ${ratio.toFixed(2)} · RS-Momentum ${momentum.toFixed(2)}`;
-                note.hidden = !selected;
-                drawRotation(trails, data.date, selected);
+                if (!hidden.delete(ticker)) hidden.add(ticker);
+                button.setAttribute("aria-pressed", !hidden.has(ticker));
+                update();
             });
-            controls.set(ticker, button);
             byId("sectors").append(button);
         }
-        byId("rankings").replaceChildren(ranking("Top 3", ranked.slice(0, 3)), ranking("Bottom 3", ranked.slice(3)));
         byId("observation").textContent = `Data as of ${data.date}`;
         byId("content").hidden = false;
-        display();
+        update();
         new ResizeObserver(display).observe(byId("content"));
     }
 

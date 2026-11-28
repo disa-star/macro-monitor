@@ -1,4 +1,5 @@
 import argparse
+import csv
 import io
 import json
 import math
@@ -8,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import mean, stdev
+from subprocess import check_output
 from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -30,6 +32,10 @@ SECTORS = {
     "XLE": ("Energy", "能源"),
 }
 BENCHMARK = "SPY"
+SEMICONDUCTOR = "XSOX"
+SERIES = {**SECTORS, SEMICONDUCTOR: ("PHLX Semiconductor Sector Total Return Index", "半导体")}
+FRED_SERIES = "NASDAQXSOX"
+FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ISSUER = "https://www.ssga.com"
 NAV_URL = ISSUER + "/library-content/products/fund-data/etfs/us/navhist-us-en-{ticker}.xlsx"
 DISTRIBUTION_URL = ISSUER + "/bin/v1/ssmp/fund/dividend-distribution"
@@ -130,7 +136,35 @@ def total_return(nav, cash, ticker):
     return index
 
 
+def load_semiconductors(start, cutoff):
+    query = urlencode({"id": FRED_SERIES, "cosd": start.isoformat(), "coed": cutoff.isoformat()})
+    response = check_output([
+        "curl", "--fail", "--silent", "--show-error", "--location",
+        "--retry", "2", "--max-time", "20", f"{FRED_CSV}?{query}",
+    ], timeout=70)
+    rows = csv.DictReader(io.StringIO(response.decode("utf-8-sig")))
+    if rows.fieldnames != ["observation_date", FRED_SERIES]:
+        raise ValueError("Unexpected PHLX total return CSV columns")
+
+    levels = {}
+    for row in rows:
+        day = date.fromisoformat(row["observation_date"])
+        if not start <= day <= cutoff or row[FRED_SERIES] in ("", "."):
+            continue
+        level = float(row[FRED_SERIES])
+        if not math.isfinite(level) or level <= 0 or day in levels:
+            raise ValueError(f"Invalid PHLX total return observation on {day}")
+        levels[day] = level
+    if not levels:
+        raise ValueError("PHLX semiconductor total return history is empty")
+    base = levels[min(levels)]
+    print(f"{SEMICONDUCTOR}: Nasdaq via FRED through {max(levels)}", flush=True)
+    return {day: level / base for day, level in levels.items()}
+
+
 def load_ticker(ticker, start, cutoff):
+    if ticker == SEMICONDUCTOR:
+        return ticker, load_semiconductors(start, cutoff)
     nav = nav_history(fetch(NAV_URL.format(ticker=ticker.lower())), ticker, start, cutoff)
     query = urlencode({"country": "us", "language": "en", "role": "intermediary", "product": "etfs", "ticker": ticker})
     cash = distributions(fetch(f"{DISTRIBUTION_URL}?{query}"), start, cutoff)
@@ -175,7 +209,7 @@ def build_snapshot(data, cutoff):
     if len(trail) < 2:
         raise ValueError("The one-month window lacks enough weekly observations")
     sectors = []
-    for ticker, (name, label) in SECTORS.items():
+    for ticker, (name, label) in SERIES.items():
         relative = {day: data[ticker][day] / data[BENCHMARK][day] for day in common}
         rotation = weekly_rotation([(relative[day] * 100) for day in weekly])
         if len(rotation) < len(trail):
@@ -206,7 +240,7 @@ def main():
     # snapshot only contains the latest calendar month of observations.
     start = months_before(cutoff, 18)
     with ThreadPoolExecutor(max_workers=4) as workers:
-        moves = dict(workers.map(lambda ticker: load_ticker(ticker, start, cutoff), [BENCHMARK, *SECTORS]))
+        moves = dict(workers.map(lambda ticker: load_ticker(ticker, start, cutoff), [BENCHMARK, *SERIES]))
     snapshot = build_snapshot(moves, cutoff)
     if OUTPUT.exists() and json.loads(OUTPUT.read_text(encoding="utf-8"))["date"] > snapshot["date"]:
         raise ValueError("Issuer data went backwards. Keeping the last valid snapshot.")

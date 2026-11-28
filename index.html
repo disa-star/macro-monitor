@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=6">
+    <link rel="stylesheet" href="./dashboard.css?v=7">
     <script src="./dashboard.js?v=5" defer></script>
     <script src="./market-tracker.js?v=2" defer></script>
-    <script src="./sector-rotation.js?v=3" defer></script>
+    <script src="./sector-rotation.js?v=4" defer></script>
 </head>
 <body>
     <main class="dashboard">
@@ -80,7 +80,7 @@
         <section class="card" aria-labelledby="rrg-title">
             <header class="card-header">
                 <h2 id="rrg-title">Sector Rotation</h2>
-                <p>1 month · 11 GICS sectors vs SPY · NAV total returns</p>
+                <p>1 month · 11 sectors and the PHLX Semiconductor Index vs SPY</p>
             </header>
             <p id="rrg-status" class="status" role="status">Loading sector rotation…</p>
             <div id="rrg-content" hidden>
@@ -91,8 +91,8 @@
                             <svg id="rrg-chart" class="rrg-chart" role="img" aria-label="Weekly sector trails plotted by RS-Ratio and RS-Momentum around 100, 100"></svg>
                             <figcaption>Smoothed weekly trails · Dots mark the latest observation</figcaption>
                         </figure>
-                        <div id="rrg-sectors" class="rrg-sectors" role="group" aria-label="Highlight a sector"></div>
-                        <p id="rrg-selection" class="rrg-selection" aria-live="polite" hidden></p>
+                        <div id="rrg-sectors" class="rrg-sectors" role="group" aria-label="Toggle plotted sectors and index"></div>
+                        <p id="rrg-selection" class="rrg-selection" aria-live="polite" hidden>Choose a label to show its curves.</p>
                     </section>
                     <section class="rrg-panel" aria-labelledby="rrg-relative-heading">
                         <h3 id="rrg-relative-heading">Relative Strength vs SPY</h3>
@@ -107,6 +107,7 @@
             <footer class="card-footer">
                 <div class="rrg-sources">
                     <a href="https://www.ssga.com/us/en/intermediary/fund-finder?tab=documents">State Street NAVs</a>
+                    <a href="https://fred.stlouisfed.org/series/NASDAQXSOX">XSOX · Nasdaq via FRED</a>
                     <a href="https://github.com/BennyThadikaran/RRG-Lite/wiki/RS-ratio-and-Momentum-calculations">RRG-Lite method</a>
                 </div>
                 <span id="rrg-observation"></span>

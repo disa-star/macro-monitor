@@ -174,7 +174,8 @@ a { color: #2f467a; text-underline-offset: .14em; }
     cursor: pointer;
 }
 
-.rrg-sectors button[aria-pressed="true"] { border-color: #2f467a; background: #eef1f7; }
+.rrg-sectors button[aria-pressed="false"] { border-color: #e0e3e8; background: #edf0f3; color: #5f6876; }
+.rrg-sectors button[aria-pressed="false"] .rrg-swatch { background: #9aa2b2; }
 .rrg-sectors button:focus-visible { outline: 2px solid #2f467a; outline-offset: 2px; }
 .rrg-swatch { width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--sector); }
 .rrg-selection { margin-top: .4rem; color: #525e72; font-size: .74rem; }

@@ -55,7 +55,7 @@ jobs:
           else
             python update_market_tracker.py
           fi
-      - name: Download State Street fund NAVs and calculate sector rotation
+      - name: Download fund NAVs and XSOX and calculate sector rotation
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
