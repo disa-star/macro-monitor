@@ -17,10 +17,17 @@ from update_yield_curves import download_bytes, is_nyse_session, months_before
 
 
 SECTORS = {
-    "XLK": "Information Technology", "XLC": "Communication Services",
-    "XLI": "Industrials", "XLB": "Materials", "XLY": "Consumer Discretionary",
-    "XLP": "Consumer Staples", "XLV": "Health Care", "XLF": "Financials",
-    "XLRE": "Real Estate", "XLU": "Utilities", "XLE": "Energy",
+    "XLK": ("Information Technology", "信息技术"),
+    "XLC": ("Communication Services", "通信服务"),
+    "XLI": ("Industrials", "工业"),
+    "XLB": ("Materials", "原材料"),
+    "XLY": ("Consumer Discretionary", "可选消费"),
+    "XLP": ("Consumer Staples", "必需消费"),
+    "XLV": ("Health Care", "医疗保健"),
+    "XLF": ("Financials", "金融"),
+    "XLRE": ("Real Estate", "房地产"),
+    "XLU": ("Utilities", "公用事业"),
+    "XLE": ("Energy", "能源"),
 }
 BENCHMARK = "SPY"
 ISSUER = "https://www.ssga.com"
@@ -152,27 +159,29 @@ def weekly_rotation(relative):
 
 def build_snapshot(data, cutoff):
     common = sorted(set.intersection(*(set(series) for series in data.values())))
-    if len(common) < 650 or cutoff - common[-1] > timedelta(days=7):
-        raise ValueError("The shared SPY/sector NAV history is too short or stale")
-    date_1y = months_before(common[-1], 12)
-    daily = [day for day in common if day >= date_1y]
-    if daily[0] - date_1y > timedelta(days=7):
-        raise ValueError("The one-year window lacks its starting observation")
+    if not common or cutoff - common[-1] > timedelta(days=7):
+        raise ValueError("The shared SPY/sector NAV history is missing or stale")
+    window_start = months_before(common[-1], 1)
+    daily = [day for day in common if day >= window_start]
+    if len(daily) < 2 or daily[0] - window_start > timedelta(days=7):
+        raise ValueError("The one-month window lacks enough observations")
 
     weeks = {}
     for day in common:
         iso_year, iso_week, _ = day.isocalendar()
         weeks[iso_year, iso_week] = day
     weekly = list(weeks.values())
-    trail = [day for day in weekly if day >= date_1y]
+    trail = [day for day in weekly if day >= window_start]
+    if len(trail) < 2:
+        raise ValueError("The one-month window lacks enough weekly observations")
     sectors = []
-    for ticker, name in SECTORS.items():
+    for ticker, (name, label) in SECTORS.items():
         relative = {day: data[ticker][day] / data[BENCHMARK][day] for day in common}
         rotation = weekly_rotation([(relative[day] * 100) for day in weekly])
         if len(rotation) < len(trail):
             raise ValueError("The weekly RRG trail lacks its warm-up history")
         sectors.append({
-            "ticker": ticker, "name": name,
+            "ticker": ticker, "name": name, "label": label,
             "relative": [round(relative[day], 8) for day in daily],
             "rotation": [[round(x, 5), round(y, 5)] for x, y in rotation[-len(trail):]],
         })
@@ -193,7 +202,9 @@ def main():
         print(f"{today}: NYSE closed. No scheduled update.")
         return
     cutoff = today - timedelta(days=1) if args.scheduled else today
-    start = months_before(cutoff, 36)
+    # Keep the longer lookback for the RRG-Lite calculation. The public
+    # snapshot only contains the latest calendar month of observations.
+    start = months_before(cutoff, 18)
     with ThreadPoolExecutor(max_workers=4) as workers:
         moves = dict(workers.map(lambda ticker: load_ticker(ticker, start, cutoff), [BENCHMARK, *SECTORS]))
     snapshot = build_snapshot(moves, cutoff)

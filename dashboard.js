@@ -137,4 +137,24 @@ async function showDashboard() {
     new ResizeObserver(() => drawChart(data)).observe(chart.parentElement);
 }
 
+async function showLastUpdate() {
+    const element = document.getElementById("dashboard-updated");
+    const valid = (data) => typeof data.updated_at === "string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(data.updated_at) && Number.isFinite(Date.parse(data.updated_at));
+    const fallback = fetchSnapshot("./dashboard-update.json", valid).catch(() => null);
+    const latest = await fetchSnapshot("https://raw.githubusercontent.com/disa-star/macro-monitor/main/dashboard-update.json", valid)
+        .catch(() => fallback);
+    if (!latest) {
+        element.textContent = "暂不可用";
+        return;
+    }
+    const formatter = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+    });
+    element.dateTime = latest.updated_at;
+    element.textContent = formatter.format(new Date(latest.updated_at));
+}
+
 showDashboard();
+showLastUpdate();

@@ -11,6 +11,7 @@ on:
       - 'update_yield_curves.py'
       - 'update_market_tracker.py'
       - 'update_sector_rotation.py'
+      - 'record_dashboard_refresh.py'
   workflow_dispatch:
 
 permissions:
@@ -64,10 +65,19 @@ jobs:
           else
             python update_sector_rotation.py
           fi
+      - name: Record successful dashboard refresh time
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = schedule ]; then
+            python record_dashboard_refresh.py --scheduled
+          else
+            python record_dashboard_refresh.py
+          fi
       - name: Publish updated dashboard data
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: |
-          git add -- yield-curves.json market-tracker.json sector-rotation.json
+          git add -- yield-curves.json market-tracker.json sector-rotation.json dashboard-update.json
           if git diff --cached --quiet; then
             exit 0
           fi

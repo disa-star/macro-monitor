@@ -18,6 +18,8 @@ body { margin: 0; }
 }
 
 .masthead { margin-bottom: 1.2rem; }
+.last-update { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; margin-top: .3rem; color: #525e72; font-size: .78rem; }
+.last-update time { color: #263552; font-weight: 650; font-variant-numeric: tabular-nums; }
 h1, h2, p, figure { margin: 0; }
 h1 { font-size: 1.25rem; letter-spacing: -.025em; }
 h2 { font-size: clamp(1.28rem, 4vw, 1.7rem); letter-spacing: -.035em; line-height: 1.2; }
@@ -145,8 +147,7 @@ a { color: #2f467a; text-underline-offset: .14em; }
 .tracker-bar-fill { display: block; height: 100%; border-radius: inherit; background: #2f467a; }
 .tracker-range-bars li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
-.rrg-periods { width: max-content; max-width: 100%; margin: 1rem 0 .9rem; }
-.rrg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.rrg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 .rrg-panel { min-width: 0; }
 .rrg-grid h3 { margin: 0 0 .3rem; color: #202940; font-size: .94rem; }
 .rrg-chart { display: block; width: 100%; }
@@ -174,7 +175,7 @@ a { color: #2f467a; text-underline-offset: .14em; }
 }
 
 .rrg-sectors button[aria-pressed="true"] { border-color: #2f467a; background: #eef1f7; }
-.rrg-sectors button:focus-visible, .rrg-periods button:focus-visible { outline: 2px solid #2f467a; outline-offset: 2px; }
+.rrg-sectors button:focus-visible { outline: 2px solid #2f467a; outline-offset: 2px; }
 .rrg-swatch { width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--sector); }
 .rrg-selection { margin-top: .4rem; color: #525e72; font-size: .74rem; }
 .rrg-rankings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .55rem; }
