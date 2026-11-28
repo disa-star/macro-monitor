@@ -6,7 +6,7 @@
     <title>Macro Monitor</title>
     <link rel="stylesheet" href="./dashboard.css?v=4">
     <script src="./dashboard.js?v=4" defer></script>
-    <script src="./market-tracker.js?v=1" defer></script>
+    <script src="./market-tracker.js?v=2" defer></script>
 </head>
 <body>
     <main class="dashboard">
@@ -40,16 +40,16 @@
             <div id="tracker-content" hidden>
                 <div class="tracker-controls">
                     <div class="tracker-views" role="group" aria-label="Tracker view">
-                        <button type="button" data-tracker-view="moves" aria-pressed="true">Rate moves</button>
+                        <button type="button" data-tracker-view="moves" aria-pressed="false">Rate moves</button>
                         <button type="button" data-tracker-view="ranges" aria-pressed="false">Target ranges</button>
-                        <button type="button" data-tracker-view="path" aria-pressed="false">SOFR path</button>
+                        <button type="button" data-tracker-view="path" aria-pressed="true">SOFR path</button>
                     </div>
-                    <label id="tracker-quarter-control" for="tracker-quarter">
+                    <label id="tracker-quarter-control" for="tracker-quarter" hidden>
                         Quarter starting
                         <select id="tracker-quarter"></select>
                     </label>
                 </div>
-                <div id="tracker-moves">
+                <div id="tracker-moves" hidden>
                     <dl class="tracker-metrics">
                         <div><dt>25+ bp cut</dt><dd id="tracker-cut"></dd></div>
                         <div><dt>25+ bp hike</dt><dd id="tracker-hike"></dd></div>
@@ -63,7 +63,7 @@
                     <ul id="tracker-range-bars" class="tracker-range-bars" aria-label="Target range probabilities"></ul>
                     <figcaption>Federal funds target range probabilities</figcaption>
                 </figure>
-                <figure id="tracker-path" hidden>
+                <figure id="tracker-path">
                     <svg id="tracker-path-chart" class="tracker-chart" role="img" aria-label="Expected three-month SOFR for the four nearest quarterly contracts and the 25th to 75th percentile band"></svg>
                     <figcaption>Expected three-month SOFR · Shaded band shows the 25th–75th percentiles</figcaption>
                 </figure>

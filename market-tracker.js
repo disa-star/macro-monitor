@@ -111,7 +111,7 @@
     }
 
     function showTracker(data) {
-        let view = "moves";
+        let view = "path";
         const selected = () => data.contracts[quarter.selectedIndex];
 
         function renderChart() {
