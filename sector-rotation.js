@@ -11,6 +11,7 @@
     const monthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
     const indexValue = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
     const changeValue = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
+    const smoothing = { 1: [1, 2], 3: [2, 4], 6: [3, 5], 12: [4, 7] };
 
     function validSnapshot(data) {
         const daily = data.daily_dates;
@@ -30,6 +31,19 @@
         const [year, month, date] = day.split("-").map(Number);
         const last = new Date(Date.UTC(year, month - count, 0)).getUTCDate();
         return new Date(Date.UTC(year, month - 1 - count, Math.min(date, last))).toISOString().slice(0, 10);
+    }
+
+    function smooth(values, radius) {
+        return values.map((value, index) => {
+            // Use a centered triangular filter and shrink it symmetrically at the ends.
+            const span = Math.min(radius, index, values.length - index - 1);
+            if (!span) return value;
+            let weighted = 0;
+            for (let offset = -span; offset <= span; offset++) {
+                weighted += values[index + offset] * (span + 1 - Math.abs(offset));
+            }
+            return weighted / ((span + 1) ** 2);
+        });
     }
 
     function size(chart) {
@@ -55,12 +69,12 @@
             "stroke-linejoin": "round", "stroke-dasharray": dash });
     }
 
-    function drawRotation(sectors, days, offset, selected) {
+    function drawRotation(sectors, date, selected) {
         const { width, height } = size(rotationChart);
         if (!width) return;
         const left = 48, right = width - 9, top = 9, bottom = height - 41;
-        const xAxis = extent(sectors.flatMap(({ rotation }) => rotation.slice(offset).map(([x]) => x)));
-        const yAxis = extent(sectors.flatMap(({ rotation }) => rotation.slice(offset).map(([, y]) => y)));
+        const xAxis = extent(sectors.flatMap(({ trail }) => trail.map(([x]) => x)));
+        const yAxis = extent(sectors.flatMap(({ trail }) => trail.map(([, y]) => y)));
         const midX = (left + right) / 2, midY = (top + bottom) / 2;
         const x = (value) => midX + (value - 100) * (right - left) / (2 * xAxis.step * xAxis.intervals);
         const y = (value) => midY - (value - 100) * (bottom - top) / (2 * yAxis.step * yAxis.intervals);
@@ -98,16 +112,19 @@
 
         const order = selected ? [...sectors.filter(({ ticker }) => ticker !== selected),
             sectors.find(({ ticker }) => ticker === selected)] : sectors;
-        for (const { ticker, name, color, rotation } of order) {
-            const points = rotation.slice(offset).map(([ratio, momentum]) => [x(ratio), y(momentum)]);
+        for (const { ticker, name, color, trail } of order) {
+            const points = trail.map(([ratio, momentum]) => [x(ratio), y(momentum)]);
             const [cx, cy] = points.at(-1);
             const group = svg("g", { class: "rrg-trail", "data-symbol": ticker, opacity: selected && ticker !== selected ? .15 : 1 });
-            const line = trace(points, color, ticker === selected ? 2.8 : 1.6);
-            line.setAttribute("opacity", .72);
+            const line = trace(points, color, ticker === selected ? 2.4 : 1.35);
+            line.setAttribute("class", "rrg-complete-trail");
+            line.setAttribute("opacity", ticker === selected ? .58 : .35);
+            const recent = trace(points.slice(-4), color, ticker === selected ? 3 : 1.9);
+            recent.setAttribute("opacity", .9);
             const end = svg("circle", { cx, cy, r: ticker === selected ? 5.5 : 4, fill: color, stroke: "white", "stroke-width": 1.2 });
-            const [ratio, momentum] = rotation.at(-1);
-            end.append(svg("title", {}, `${ticker} · ${name} · ${days.at(-1)} · RS-Ratio ${ratio.toFixed(2)} · RS-Momentum ${momentum.toFixed(2)}`));
-            group.append(line, end);
+            const [ratio, momentum] = trail.at(-1);
+            end.append(svg("title", {}, `${ticker} · ${name} · ${date} · RS-Ratio ${ratio.toFixed(2)} · RS-Momentum ${momentum.toFixed(2)}`));
+            group.append(line, recent, end);
             nodes.push(group);
         }
         finish(rotationChart, width, height, nodes);
@@ -117,7 +134,7 @@
         const { width, height } = size(relativeChart);
         if (!width) return;
         const left = 34, right = width - 20, top = 11, bottom = height - 25;
-        const values = ranked.flatMap(({ indexed }) => indexed);
+        const values = ranked.flatMap(({ displayed }) => displayed);
         const min = Math.min(100, ...values), max = Math.max(100, ...values);
         const step = [.5, 1, 2, 2.5, 5, 10, 20, 40, 80].find((candidate) => (max - min) / candidate <= 5) ?? 100;
         const first = Math.floor((min - .08 * step) / step);
@@ -141,8 +158,8 @@
         for (const date of [start, dates[Math.floor(dates.length / 2)], end]) {
             nodes.push(svg("text", { x: x(date), y: height - 7, "text-anchor": "middle", ...label }, dateFormat.format(date)));
         }
-        for (const [i, { ticker, name, color, indexed }] of ranked.entries()) {
-            const line = trace(indexed.map((value, point) => [x(dates[point]), y(value)]), color, 2.15, i < 3 ? "" : "5 3");
+        for (const [i, { ticker, name, color, indexed, displayed }] of ranked.entries()) {
+            const line = trace(displayed.map((value, point) => [x(dates[point]), y(value)]), color, 2.15, i < 3 ? "" : "5 3");
             line.setAttribute("class", "rrg-relative-trace");
             line.setAttribute("data-symbol", ticker);
             line.append(svg("title", {}, `${ticker} · ${name} · ${changeValue.format(indexed.at(-1) - 100)}% vs SPY`));
@@ -180,22 +197,30 @@
     function startCharts(data) {
         const sectors = data.sectors.map((sector, index) => ({ ...sector, color: palette[index] }));
         let selected = null;
-        let offset, ranked, dates;
+        let trails, ranked, dates;
         const controls = new Map();
         function display() {
-            drawRotation(sectors, data.weekly_dates, offset, selected);
+            drawRotation(trails, data.date, selected);
             drawRelative(ranked, dates);
         }
 
         function changeWindow(months) {
             const cutoff = priorMonth(data.date, months);
             const begin = data.daily_dates.findIndex((day) => day >= cutoff);
-            offset = data.weekly_dates.findIndex((day) => day >= cutoff);
+            const offset = data.weekly_dates.findIndex((day) => day >= cutoff);
+            const [weeklyRadius, dailyRadius] = smoothing[months];
             dates = data.daily_dates.slice(begin);
+            trails = sectors.map((sector) => {
+                const points = sector.rotation.slice(offset);
+                const x = smooth(points.map(([value]) => value), weeklyRadius);
+                const y = smooth(points.map(([, value]) => value), weeklyRadius);
+                return { ...sector, trail: x.map((value, index) => [value, y[index]]) };
+            });
             const ordered = sectors.map((sector) => ({
-                ...sector, indexed: sector.relative.slice(begin).map((value) => 100 * value / sector.relative[begin]),
+                ...sector, indexed: sector.relative.slice(begin).map((value) => 100 * (value / sector.relative[begin])),
             })).sort((a, b) => (b.indexed.at(-1) - a.indexed.at(-1)) || a.ticker.localeCompare(b.ticker));
-            ranked = [...ordered.slice(0, 3), ...ordered.slice(-3).reverse()];
+            ranked = [...ordered.slice(0, 3), ...ordered.slice(-3).reverse()]
+                .map((sector) => ({ ...sector, displayed: smooth(sector.indexed, dailyRadius) }));
             byId("rankings").replaceChildren(ranking("Top 3", ranked.slice(0, 3)), ranking("Bottom 3", ranked.slice(3)));
             for (const button of periodButtons) button.setAttribute("aria-pressed", Number(button.dataset.rrgMonths) === months);
             display();
@@ -215,7 +240,7 @@
                 const [ratio, momentum] = rotation.at(-1);
                 note.textContent = `${name} · RS-Ratio ${ratio.toFixed(2)} · RS-Momentum ${momentum.toFixed(2)}`;
                 note.hidden = !selected;
-                drawRotation(sectors, data.weekly_dates, offset, selected);
+                drawRotation(trails, data.date, selected);
             });
             controls.set(ticker, button);
             byId("sectors").append(button);

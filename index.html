@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./dashboard.css?v=5">
     <script src="./dashboard.js?v=4" defer></script>
     <script src="./market-tracker.js?v=2" defer></script>
-    <script src="./sector-rotation.js?v=1" defer></script>
+    <script src="./sector-rotation.js?v=2" defer></script>
 </head>
 <body>
     <main class="dashboard">
@@ -92,7 +92,7 @@
                         <h3 id="rrg-graph-heading">Relative Rotation Graph</h3>
                         <figure>
                             <svg id="rrg-chart" class="rrg-chart" role="img" aria-label="Weekly sector trails plotted by RS-Ratio and RS-Momentum around 100, 100"></svg>
-                            <figcaption>Weekly trails · Dots mark the latest observation</figcaption>
+                            <figcaption>Smoothed weekly trails · Dots mark the latest observation</figcaption>
                         </figure>
                         <div id="rrg-sectors" class="rrg-sectors" role="group" aria-label="Highlight a sector"></div>
                         <p id="rrg-selection" class="rrg-selection" aria-live="polite" hidden></p>
@@ -101,7 +101,7 @@
                         <h3 id="rrg-relative-heading">Relative Strength vs SPY</h3>
                         <figure>
                             <svg id="rrg-relative" class="rrg-chart" role="img" aria-label="Relative strength indexed to 100 for the top three and bottom three sectors"></svg>
-                            <figcaption>Window start = 100</figcaption>
+                            <figcaption>Smoothed daily series · Window start = 100</figcaption>
                         </figure>
                         <div id="rrg-rankings" class="rrg-rankings"></div>
                     </section>
