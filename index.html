@@ -4,20 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=7">
+    <link rel="stylesheet" href="./dashboard.css?v=8">
+    <script src="./display-settings.js?v=1" defer></script>
     <script src="./dashboard.js?v=5" defer></script>
     <script src="./market-tracker.js?v=2" defer></script>
     <script src="./sector-rotation.js?v=4" defer></script>
 </head>
-<body>
-    <main class="dashboard">
-        <header class="masthead">
+<body class="dashboard-shell">
+    <header class="masthead">
+        <button type="button" id="settings-menu" class="settings-menu" aria-expanded="false"
+            aria-controls="display-settings" aria-label="展示内容设置" lang="zh-CN">
+            <span class="settings-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <div class="masthead-copy">
             <h1>Macro Monitor</h1>
             <p class="last-update" lang="zh-CN">
                 上次更新时间（北京时间）<time id="dashboard-updated">载入中…</time>
             </p>
-        </header>
-        <section class="card" aria-labelledby="curve-title">
+        </div>
+    </header>
+    <aside id="display-settings" class="display-settings" aria-labelledby="display-settings-title" data-open="false">
+        <h2 id="display-settings-title" lang="zh-CN">展示内容设置</h2>
+        <div id="display-settings-list"></div>
+    </aside>
+    <main class="dashboard">
+        <p id="dashboard-empty" class="card dashboard-empty" lang="zh-CN" hidden>暂无显示中的栏目。可在「展示内容设置」中打开。</p>
+        <section id="nominal-yield-curve" class="card" aria-labelledby="curve-title">
             <header class="card-header">
                 <h2 id="curve-title">Nominal Yield Curve</h2>
                 <p>U.S. Treasury par yields across 14 maturities</p>
@@ -35,7 +47,7 @@
                 <span>Scheduled for 9:00 a.m. New York time on NYSE trading days</span>
             </footer>
         </section>
-        <section class="card" aria-labelledby="tracker-title">
+        <section id="market-probability-tracker" class="card" aria-labelledby="tracker-title">
             <header class="card-header">
                 <h2 id="tracker-title">Market Probability Tracker</h2>
                 <p>Market-implied rates from three-month SOFR options</p>
@@ -77,7 +89,7 @@
                 <span id="tracker-observation"></span>
             </footer>
         </section>
-        <section class="card" aria-labelledby="rrg-title">
+        <section id="sector-rotation" class="card" aria-labelledby="rrg-title">
             <header class="card-header">
                 <h2 id="rrg-title">Sector Rotation</h2>
                 <p>1 month · 11 sectors and the PHLX Semiconductor Index vs SPY</p>
