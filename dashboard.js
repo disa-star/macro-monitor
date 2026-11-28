@@ -64,11 +64,13 @@ function drawChart({ tenors, curves }) {
     const labelStyle = { fill: "#525e72", "font-size": compact ? 9 : 11 };
     const elements = [];
 
-    for (let tick = minimum; tick <= maximum; tick++) {
-        const value = tick * step;
+    const tickStep = step / 2;
+    const tickDecimals = Number.isInteger(tickStep * 100) ? 2 : 3;
+    for (let tick = minimum * 2; tick <= maximum * 2; tick++) {
+        const value = tick * tickStep;
         const row = y(value);
         elements.push(svg("line", { x1: left, x2: right, y1: row, y2: row, stroke: "#e1e6ef" }));
-        elements.push(svg("text", { x: left - 6, y: row + 3, "text-anchor": "end", ...labelStyle }, `${percent.format(value)}%`));
+        elements.push(svg("text", { x: left - 6, y: row + 3, "text-anchor": "end", ...labelStyle }, `${value.toFixed(tickDecimals)}%`));
     }
 
     tenors.forEach((tenor, index) => {
