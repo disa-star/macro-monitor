@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macro Monitor</title>
+    <style>
+        body {
+            background: #111827;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: #1f2937;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        h2 { font-size: 16px; }
+        .value {
+            font-size: 28px;
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body>
+    <h1>Macro Monitor</h1>
+    <p>Personal Financial Dashboard</p>
+    <div class="dashboard">
+        <div class="card">
+            <h2>Financial Stress Index</h2>
+            <div class="value">--</div>
+        </div>
+        <div class="card">
+            <h2>BBB Credit Spread</h2>
+            <div class="value">--</div>
+        </div>
+        <div class="card">
+            <h2>CCC Credit Spread</h2>
+            <div class="value">--</div>
+        </div>
+        <div class="card">
+            <h2>10Y Treasury Yield</h2>
+            <div class="value">--</div>
+        </div>
+    </div>
+</body>
+</html>
