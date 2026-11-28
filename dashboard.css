@@ -57,20 +57,7 @@ h2 { font-size: clamp(1.28rem, 4vw, 1.7rem); letter-spacing: -.035em; line-heigh
 #curve-chart { display: block; width: 100%; }
 figcaption { text-align: center; }
 
-details { margin-top: .85rem; border-top: 1px solid #e4e8ef; }
-summary { padding: .65rem 0; color: #2f467a; cursor: pointer; font-weight: 650; font-size: .82rem; }
-summary:focus-visible, a:focus-visible { outline: 2px solid #2f467a; outline-offset: 3px; }
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: clamp(.66rem, 2.2vw, .82rem);
-    font-variant-numeric: tabular-nums;
-}
-
-th, td { padding: .34rem .22rem; border-bottom: 1px solid #edf0f5; text-align: right; }
-th:first-child { text-align: left; }
-thead { color: #525e72; }
+a:focus-visible { outline: 2px solid #2f467a; outline-offset: 3px; }
 
 .card-footer {
     display: flex;
@@ -83,7 +70,6 @@ thead { color: #525e72; }
 }
 
 a { color: #2f467a; text-underline-offset: .14em; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 560px) {
     .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }

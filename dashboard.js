@@ -1,10 +1,10 @@
 "use strict";
 
 const curvesByKey = {
-    latest: { label: "Latest", short: "Latest", color: "#2F467A", dash: "" },
-    one_month: { label: "1 month ago", short: "1M ago", color: "#1B8B77", dash: "6 3" },
-    four_months: { label: "4 months ago", short: "4M ago", color: "#F06A5A", dash: "3 3" },
-    one_year: { label: "1 year ago", short: "1Y ago", color: "#4DBBD5", dash: "8 3 2 3" },
+    latest: { label: "Latest", color: "#2F467A", dash: "" },
+    one_month: { label: "1 month ago", color: "#1B8B77", dash: "6 3" },
+    four_months: { label: "4 months ago", color: "#F06A5A", dash: "3 3" },
+    one_year: { label: "1 year ago", color: "#4DBBD5", dash: "8 3 2 3" },
 };
 
 const chart = document.getElementById("curve-chart");
@@ -98,28 +98,6 @@ function drawChart({ tenors, curves }) {
     chart.replaceChildren(...elements);
 }
 
-function renderTable({ tenors, curves }) {
-    const table = document.getElementById("yield-table");
-    const heading = table.tHead.rows[0];
-
-    for (const label of ["Maturity", ...curves.map(({key}) => curvesByKey[key].short)]) {
-        const cell = document.createElement("th");
-        cell.scope = "col";
-        cell.textContent = label;
-        heading.append(cell);
-    }
-    tenors.forEach((tenor, index) => {
-        const row = table.tBodies[0].insertRow();
-        const label = document.createElement("th");
-        label.scope = "row";
-        label.textContent = tenor;
-        row.append(label);
-        for (const curve of curves) {
-            row.insertCell().textContent = `${percent.format(curve.yields[index])}%`;
-        }
-    });
-}
-
 async function fetchSnapshot(url) {
     const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(6500) });
     if (!response.ok) throw new Error(`Snapshot HTTP ${response.status}`);
@@ -149,7 +127,6 @@ async function showDashboard() {
         status.textContent = "Showing the snapshot bundled with this page.";
     }
     renderLegend(data.curves);
-    renderTable(data);
     curveContent.hidden = false;
     status.hidden = !status.textContent.startsWith("Showing");
     drawChart(data);

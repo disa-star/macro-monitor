@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css">
-    <script src="./dashboard.js" defer></script>
+    <link rel="stylesheet" href="./dashboard.css?v=2">
+    <script src="./dashboard.js?v=2" defer></script>
 </head>
 <body>
     <main class="dashboard">
@@ -21,17 +21,9 @@
             <div id="curve-content" hidden>
                 <ul id="legend" class="legend" aria-label="Curve dates"></ul>
                 <figure>
-                    <svg id="curve-chart" role="img" aria-label="Four U.S. Treasury nominal yield curves by maturity. Exact rates are listed below."></svg>
+                    <svg id="curve-chart" role="img" aria-label="Four U.S. Treasury nominal yield curves across 14 maturities."></svg>
                     <figcaption>Maturity · Yield in percent</figcaption>
                 </figure>
-                <details>
-                    <summary>View all yields</summary>
-                    <table id="yield-table">
-                        <caption class="sr-only">Treasury par yields by maturity and observation date</caption>
-                        <thead><tr></tr></thead>
-                        <tbody></tbody>
-                    </table>
-                </details>
             </div>
             <footer class="card-footer">
                 <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Department of the Treasury</a>
