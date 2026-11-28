@@ -100,26 +100,28 @@ function drawChart({ tenors, curves }) {
     chart.replaceChildren(...elements);
 }
 
-async function fetchSnapshot(url) {
+async function fetchSnapshot(url, validate) {
     const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(6500) });
     if (!response.ok) throw new Error(`Snapshot HTTP ${response.status}`);
     const payload = await response.json();
-    if (payload.tenors?.length !== 14 || payload.curves?.length !== 4 ||
-        !payload.tenors.every((tenor) => typeof tenor === "string") ||
-        !payload.curves.every((curve, index) =>
-            curve.key === Object.keys(curvesByKey)[index] && isoDate.test(curve.date) &&
-            curve.yields?.length === 14 && curve.yields.every(Number.isFinite))) {
-        throw new Error("Invalid Treasury snapshot");
-    }
+    if (!validate(payload)) throw new Error("Invalid data snapshot");
     return payload;
+}
+
+function validYieldSnapshot(payload) {
+    return payload.tenors?.length === 14 && payload.curves?.length === 4 &&
+        payload.tenors.every((tenor) => typeof tenor === "string") &&
+        payload.curves.every((curve, index) =>
+            curve.key === Object.keys(curvesByKey)[index] && isoDate.test(curve.date) &&
+            curve.yields?.length === 14 && curve.yields.every(Number.isFinite));
 }
 
 async function showDashboard() {
     const liveUrl = "https://raw.githubusercontent.com/disa-star/macro-monitor/main/yield-curves.json";
-    const fallback = fetchSnapshot("./yield-curves.json").catch(() => null);
+    const fallback = fetchSnapshot("./yield-curves.json", validYieldSnapshot).catch(() => null);
     let data;
     try {
-        data = await fetchSnapshot(liveUrl);
+        data = await fetchSnapshot(liveUrl, validYieldSnapshot);
     } catch {
         data = await fallback;
         if (!data) {

@@ -1,4 +1,4 @@
-name: Update Nominal Yield Curve
+name: Update Macro Monitor
 
 on:
   schedule:
@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/update-yield-curve.yml'
       - 'update_yield_curves.py'
+      - 'update_market_tracker.py'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +28,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.12'
       - name: Install NYSE calendar
@@ -41,14 +43,25 @@ jobs:
           else
             python update_yield_curves.py
           fi
-      - name: Publish updated curve data
+      - name: Download Atlanta Fed market probabilities
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          git add -- yield-curves.json
+          if [ "$EVENT_NAME" = schedule ]; then
+            python update_market_tracker.py --scheduled
+          else
+            python update_market_tracker.py
+          fi
+      - name: Publish updated dashboard data
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: |
+          git add -- yield-curves.json market-tracker.json
           if git diff --cached --quiet; then
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Update Treasury nominal yield curves'
+          git commit -m 'Update macro dashboard data'
           git pull --rebase
           git push

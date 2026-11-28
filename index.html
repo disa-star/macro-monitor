@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=2">
-    <script src="./dashboard.js?v=3" defer></script>
+    <link rel="stylesheet" href="./dashboard.css?v=4">
+    <script src="./dashboard.js?v=4" defer></script>
+    <script src="./market-tracker.js?v=1" defer></script>
 </head>
 <body>
     <main class="dashboard">
@@ -28,6 +29,48 @@
             <footer class="card-footer">
                 <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Department of the Treasury</a>
                 <span>Scheduled for 9:00 a.m. New York time on NYSE trading days</span>
+            </footer>
+        </section>
+        <section class="card" aria-labelledby="tracker-title">
+            <header class="card-header">
+                <h2 id="tracker-title">Market Probability Tracker</h2>
+                <p>Market-implied rates from three-month SOFR options</p>
+            </header>
+            <p id="tracker-status" class="status" role="status">Loading market probabilities…</p>
+            <div id="tracker-content" hidden>
+                <div class="tracker-controls">
+                    <div class="tracker-views" role="group" aria-label="Tracker view">
+                        <button type="button" data-tracker-view="moves" aria-pressed="true">Rate moves</button>
+                        <button type="button" data-tracker-view="ranges" aria-pressed="false">Target ranges</button>
+                        <button type="button" data-tracker-view="path" aria-pressed="false">SOFR path</button>
+                    </div>
+                    <label id="tracker-quarter-control" for="tracker-quarter">
+                        Quarter starting
+                        <select id="tracker-quarter"></select>
+                    </label>
+                </div>
+                <div id="tracker-moves">
+                    <dl class="tracker-metrics">
+                        <div><dt>25+ bp cut</dt><dd id="tracker-cut"></dd></div>
+                        <div><dt>25+ bp hike</dt><dd id="tracker-hike"></dd></div>
+                    </dl>
+                    <figure>
+                        <svg id="tracker-move-chart" class="tracker-chart" role="img" aria-label="Six-week history of market-implied rate cut and hike probabilities"></svg>
+                        <figcaption>Market-implied probability over the past six weeks</figcaption>
+                    </figure>
+                </div>
+                <figure id="tracker-ranges" hidden>
+                    <ul id="tracker-range-bars" class="tracker-range-bars" aria-label="Target range probabilities"></ul>
+                    <figcaption>Federal funds target range probabilities</figcaption>
+                </figure>
+                <figure id="tracker-path" hidden>
+                    <svg id="tracker-path-chart" class="tracker-chart" role="img" aria-label="Expected three-month SOFR for the four nearest quarterly contracts and the 25th to 75th percentile band"></svg>
+                    <figcaption>Expected three-month SOFR · Shaded band shows the 25th–75th percentiles</figcaption>
+                </figure>
+            </div>
+            <footer class="card-footer">
+                <a href="https://www.atlantafed.org/en/research-and-data/data/market-probability-tracker">Federal Reserve Bank of Atlanta</a>
+                <span id="tracker-observation"></span>
             </footer>
         </section>
     </main>

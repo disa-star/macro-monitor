@@ -72,7 +72,7 @@ def read_rows(rows):
 
 
 def download(url):
-    request = Request(url, headers={"User-Agent": "Macro-Monitor/1.0 (daily Treasury rates)"})
+    request = Request(url, headers={"User-Agent": "Macro-Monitor/1.0"})
     with urlopen(request, timeout=15) as response:
         return response.read().decode("utf-8-sig")
 
@@ -130,6 +130,12 @@ def build_curves(cutoff):
     return {"tenors": TENORS, "curves": curves}
 
 
+def is_nyse_session(day):
+    import exchange_calendars
+
+    return exchange_calendars.get_calendar("XNYS").is_session(day.isoformat())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--scheduled", action="store_true")
@@ -138,9 +144,7 @@ def main():
     today = args.as_of or datetime.now(ZoneInfo("America/New_York")).date()
     cutoff = today
     if args.scheduled:
-        import exchange_calendars
-
-        if not exchange_calendars.get_calendar("XNYS").is_session(today.isoformat()):
+        if not is_nyse_session(today):
             print(f"{today}: NYSE closed. No scheduled update.")
             return
         cutoff -= timedelta(days=1)

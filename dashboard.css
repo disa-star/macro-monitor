@@ -31,6 +31,7 @@ h2 { font-size: clamp(1.28rem, 4vw, 1.7rem); letter-spacing: -.035em; line-heigh
     box-shadow: 0 8px 24px #293a5710;
 }
 
+.card + .card { margin-top: 1rem; }
 .card-header p, .status { margin-top: .45rem; color: #525e72; font-size: .88rem; }
 
 .legend {
@@ -70,6 +71,79 @@ a:focus-visible { outline: 2px solid #2f467a; outline-offset: 3px; }
 }
 
 a { color: #2f467a; text-underline-offset: .14em; }
+
+.tracker-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: .6rem .9rem;
+    margin: 1rem 0 .75rem;
+}
+
+.tracker-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .25rem;
+    background: #f3f5f9;
+    border-radius: .65rem;
+}
+
+.tracker-views button, .tracker-controls select {
+    min-height: 2.3rem;
+    border: 1px solid transparent;
+    border-radius: .45rem;
+    background: transparent;
+    color: #384764;
+    font: inherit;
+    font-size: .77rem;
+}
+
+.tracker-views button { padding: .3rem .55rem; cursor: pointer; }
+.tracker-views button[aria-pressed="true"] {
+    border-color: #dce2ed;
+    background: #fff;
+    color: #2f467a;
+    font-weight: 650;
+}
+
+.tracker-controls label { color: #525e72; font-size: .77rem; }
+.tracker-controls select { margin-left: .3rem; padding: .3rem; border-color: #dce2ed; }
+.tracker-controls :focus-visible { outline: 2px solid #2f467a; outline-offset: 2px; }
+
+.tracker-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+    margin: 0 0 .65rem;
+}
+
+.tracker-metrics div { padding: .45rem .65rem; border-radius: .55rem; background: #f3f5f9; }
+.tracker-metrics dt { color: #525e72; font-size: .76rem; }
+.tracker-metrics dd { margin: 0; color: #126654; font-size: 1.35rem; font-weight: 680; }
+.tracker-metrics div + div dd { color: #a94236; }
+.tracker-chart { display: block; width: 100%; }
+
+.tracker-range-bars {
+    display: grid;
+    gap: .32rem;
+    margin: 0 0 .65rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tracker-range-bars li {
+    display: grid;
+    grid-template-columns: minmax(5.4rem, auto) minmax(0, 1fr) 3.2rem;
+    gap: .45rem;
+    align-items: center;
+    font-size: .75rem;
+}
+
+.tracker-bar-track { height: .42rem; border-radius: 1rem; background: #edf0f5; }
+.tracker-bar-fill { display: block; height: 100%; border-radius: inherit; background: #2f467a; }
+.tracker-range-bars li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 560px) {
     .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
