@@ -145,6 +145,50 @@ a { color: #2f467a; text-underline-offset: .14em; }
 .tracker-bar-fill { display: block; height: 100%; border-radius: inherit; background: #2f467a; }
 .tracker-range-bars li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
+.rrg-periods { width: max-content; max-width: 100%; margin: 1rem 0 .9rem; }
+.rrg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.rrg-panel { min-width: 0; }
+.rrg-grid h3 { margin: 0 0 .3rem; color: #202940; font-size: .94rem; }
+.rrg-chart { display: block; width: 100%; }
+
+.rrg-sectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .28rem;
+    margin: .55rem 0 0;
+}
+
+.rrg-sectors button {
+    display: inline-flex;
+    align-items: center;
+    gap: .23rem;
+    padding: .23rem .34rem;
+    min-height: 1.9rem;
+    border: 1px solid #e3e8f1;
+    border-radius: .4rem;
+    background: #fff;
+    color: #263552;
+    font: inherit;
+    font-size: .69rem;
+    cursor: pointer;
+}
+
+.rrg-sectors button[aria-pressed="true"] { border-color: #2f467a; background: #eef1f7; }
+.rrg-sectors button:focus-visible, .rrg-periods button:focus-visible { outline: 2px solid #2f467a; outline-offset: 2px; }
+.rrg-swatch { width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--sector); }
+.rrg-selection { margin-top: .4rem; color: #525e72; font-size: .74rem; }
+.rrg-rankings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .55rem; }
+.rrg-rankings h4 { margin: 0 0 .22rem; color: #525e72; font-size: .72rem; font-weight: 700; }
+.rrg-rankings ul { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.rrg-rankings li { display: flex; flex-wrap: wrap; align-items: center; gap: .18rem .3rem; min-width: 0; font-size: .72rem; }
+.rrg-rankings li span:last-child { font-variant-numeric: tabular-nums; }
+.rrg-sources { display: flex; flex-wrap: wrap; gap: .3rem .75rem; }
+
+@media (max-width: 710px) {
+    .rrg-grid { grid-template-columns: minmax(0, 1fr); }
+    .rrg-panel + .rrg-panel { padding-top: .85rem; border-top: 1px solid #e4e8ef; }
+}
+
 @media (max-width: 560px) {
     .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

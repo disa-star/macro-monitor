@@ -71,10 +71,14 @@ def read_rows(rows):
     return observations
 
 
-def download(url):
+def download_bytes(url):
     request = Request(url, headers={"User-Agent": "Macro-Monitor/1.0"})
     with urlopen(request, timeout=15) as response:
-        return response.read().decode("utf-8-sig")
+        return response.read()
+
+
+def download(url):
+    return download_bytes(url).decode("utf-8-sig")
 
 
 def fetch_year(year):
