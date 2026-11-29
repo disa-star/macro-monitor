@@ -1,21 +1,21 @@
 "use strict";
 
-(() => {
-    const byId = (name) => document.getElementById(`tracker-${name}`);
-    const buttons = [...document.querySelectorAll("[data-tracker-view]")];
+function mountMarketTracker(find, archive, warm) {
+    const byId = (name) => find(`tracker-${name}`);
+    const buttons = [...byId("content").querySelectorAll("[data-tracker-view]")];
     const quarter = byId("quarter");
     const moveChart = byId("move-chart");
     const pathChart = byId("path-chart");
     const cutColor = "#1B8B77";
     const hikeColor = "#F06A5A";
-    const pathColor = "#2F467A";
+    const pathColor = warm ? "#8B4B30" : "#2F467A";
     const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     const monthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
     const number = (value) => `${percent.format(value)}%`;
     const validProbability = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
 
     function validSnapshot(data) {
-        return isoDate.test(data.date) && typeof data.current_target_bps === "string" &&
+        return isoDate.test(data?.date) && typeof data.current_target_bps === "string" &&
             data.contracts?.length === 4 && data.contracts.every((contract) =>
                 isoDate.test(contract.start) && contract.history?.length >= 2 &&
                 contract.history.at(-1).date === data.date && contract.history.every((point) =>
@@ -32,11 +32,11 @@
         const height = width < 550 ? 175 : 225;
         const x = (value) => 43 + (width - 66) * (value - left) / (right - left);
         const y = (value) => height - 29 - (height - 42) * (value - low) / (high - low);
-        const style = { fill: "#525e72", "font-size": width < 400 ? 9 : 11 };
+        const style = { fill: warm ? "#715947" : "#525e72", "font-size": width < 400 ? 9 : 11 };
         const nodes = [];
         for (const [value, label] of ticks) {
             const row = y(value);
-            nodes.push(svg("line", { x1: x(left), x2: x(right), y1: row, y2: row, stroke: "#e1e6ef" }));
+            nodes.push(svg("line", { x1: x(left), x2: x(right), y1: row, y2: row, stroke: warm ? "#ebdbca" : "#e1e6ef" }));
             nodes.push(svg("text", { x: x(left) - 6, y: row + 3, "text-anchor": "end", ...style }, label));
         }
         for (const [value, label] of labels) {
@@ -99,7 +99,7 @@
         plot(pathChart, 0, points.length - 1, first * step, last * step, ticks, labels, (x, y) => {
             const top = points.map(({ p75 }, index) => `${x(index)},${y(p75)}`);
             const bottom = points.map(({ p25 }, index) => `${x(index)},${y(p25)}`).reverse();
-            const band = svg("polygon", { points: [...top, ...bottom].join(" "), fill: "#9AA2B2", opacity: .32 });
+            const band = svg("polygon", { points: [...top, ...bottom].join(" "), fill: warm ? "#DBA786" : "#9AA2B2", opacity: .32 });
             const expected = trace(points.map((point, index) => [index, point.expected]), x, y, pathColor);
             const estimates = points.map(({ expected, p25, p75 }, index) => {
                 const dot = svg("circle", { cx: x(index), cy: y(expected), r: 3, fill: pathColor });
@@ -152,21 +152,10 @@
     }
 
     async function loadTracker() {
-        const status = byId("status");
-        const fallback = fetchSnapshot("./market-tracker.json", validSnapshot).catch(() => null);
-        const url = "https://raw.githubusercontent.com/disa-star/macro-monitor/main/market-tracker.json";
-        let data;
-        try {
-            data = await fetchSnapshot(url, validSnapshot);
-            status.hidden = true;
-        } catch {
-            data = await fallback;
-            status.textContent = data
-                ? "Showing the snapshot bundled with this page."
-                : "Market probabilities could not be loaded. Reload to try again.";
-        }
+        const data = await loadWidgetData("market-tracker.json", validSnapshot, archive,
+            byId("status"), "Market probabilities could not be loaded.");
         if (data) showTracker(data);
     }
 
     loadTracker();
-})();
+}

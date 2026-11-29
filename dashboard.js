@@ -7,11 +7,13 @@ const curvesByKey = {
     one_year: { label: "1 year ago", color: "#4DBBD5", dash: "8 3 2 3" },
 };
 
-const chart = document.getElementById("curve-chart");
-const status = document.getElementById("status");
-const curveContent = document.getElementById("curve-content");
 const percent = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+const refreshTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const beijingTime = new Intl.DateTimeFormat("zh-CN", {
+    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
 
 function svg(tag, attributes, label) {
     const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -28,12 +30,11 @@ function lineStyle(style) {
     return { stroke: style.color, "stroke-width": 2.5, "stroke-dasharray": style.dash, "stroke-linecap": "round" };
 }
 
-function renderLegend(curves) {
-    const legend = document.getElementById("legend");
+function renderYieldLegend(legend, curves, styles) {
     for (const curve of curves) {
         const item = document.createElement("li");
         const swatch = svg("svg", { viewBox: "0 0 25 10", "aria-hidden": "true" });
-        const style = curvesByKey[curve.key];
+        const style = styles[curve.key];
         swatch.append(svg("line", { x1: 2, x2: 23, y1: 5, y2: 5, ...lineStyle(style) }));
         const date = document.createElement("time");
         date.dateTime = curve.date;
@@ -43,7 +44,7 @@ function renderLegend(curves) {
     }
 }
 
-function drawChart({ tenors, curves }) {
+function drawYieldChart(chart, { tenors, curves }, styles, warm) {
     const width = Math.round(chart.getBoundingClientRect().width);
     if (!width) return;
 
@@ -61,7 +62,7 @@ function drawChart({ tenors, curves }) {
     const maximum = Math.ceil((largest + step * .1) / step);
     const x = (index) => left + (right - left) * index / (tenors.length - 1);
     const y = (value) => bottom - (bottom - top) * (value / step - minimum) / (maximum - minimum);
-    const labelStyle = { fill: "#525e72", "font-size": compact ? 9 : 11 };
+    const labelStyle = { fill: warm ? "#715947" : "#525e72", "font-size": compact ? 9 : 11 };
     const elements = [];
 
     const tickStep = step / 2;
@@ -69,7 +70,7 @@ function drawChart({ tenors, curves }) {
     for (let tick = minimum * 2; tick <= maximum * 2; tick++) {
         const value = tick * tickStep;
         const row = y(value);
-        elements.push(svg("line", { x1: left, x2: right, y1: row, y2: row, stroke: "#e1e6ef" }));
+        elements.push(svg("line", { x1: left, x2: right, y1: row, y2: row, stroke: warm ? "#ebdbca" : "#e1e6ef" }));
         elements.push(svg("text", { x: left - 6, y: row + 3, "text-anchor": "end", ...labelStyle }, `${value.toFixed(tickDecimals)}%`));
     }
 
@@ -85,7 +86,7 @@ function drawChart({ tenors, curves }) {
     });
 
     for (const curve of [...curves].reverse()) {
-        const style = curvesByKey[curve.key];
+        const style = styles[curve.key];
         const points = curve.yields.map((value, index) => `${x(index)},${y(value)}`).join(" ");
         elements.push(svg("polyline", { points, fill: "none", "stroke-linejoin": "round", ...lineStyle(style) }));
         curve.yields.forEach((value, index) => {
@@ -108,53 +109,47 @@ async function fetchSnapshot(url, validate) {
     return payload;
 }
 
+async function repositorySnapshot(file, validate) {
+    const fallback = fetchSnapshot(`./${file}`, validate).catch(() => null);
+    try {
+        const data = await fetchSnapshot(`https://raw.githubusercontent.com/disa-star/macro-monitor/main/${file}`, validate);
+        return { data, bundled: false };
+    } catch {
+        return { data: await fallback, bundled: true };
+    }
+}
+
+async function loadWidgetData(file, validate, archive, status, unavailable) {
+    const result = archive === undefined ? await repositorySnapshot(file, validate)
+        : { data: validate(archive) ? archive : null, bundled: false };
+    if (!result.data) {
+        status.textContent = unavailable;
+        return null;
+    }
+    status.hidden = !result.bundled;
+    if (result.bundled) status.textContent = "Showing the snapshot bundled with this page.";
+    return result.data;
+}
+
 function validYieldSnapshot(payload) {
-    return payload.tenors?.length === 14 && payload.curves?.length === 4 &&
+    return payload?.tenors?.length === 14 && payload.curves?.length === 4 &&
         payload.tenors.every((tenor) => typeof tenor === "string") &&
         payload.curves.every((curve, index) =>
             curve.key === Object.keys(curvesByKey)[index] && isoDate.test(curve.date) &&
             curve.yields?.length === 14 && curve.yields.every(Number.isFinite));
 }
 
-async function showDashboard() {
-    const liveUrl = "https://raw.githubusercontent.com/disa-star/macro-monitor/main/yield-curves.json";
-    const fallback = fetchSnapshot("./yield-curves.json", validYieldSnapshot).catch(() => null);
-    let data;
-    try {
-        data = await fetchSnapshot(liveUrl, validYieldSnapshot);
-    } catch {
-        data = await fallback;
-        if (!data) {
-            status.textContent = "Treasury yields could not be loaded. Reload to try again.";
-            return;
-        }
-        status.textContent = "Showing the snapshot bundled with this page.";
-    }
-    renderLegend(data.curves);
-    curveContent.hidden = false;
-    status.hidden = !status.textContent.startsWith("Showing");
-    drawChart(data);
-    new ResizeObserver(() => drawChart(data)).observe(chart.parentElement);
+async function mountYield(find, archive, warm) {
+    const data = await loadWidgetData("yield-curves.json", validYieldSnapshot, archive,
+        find("status"), "Treasury yields could not be loaded.");
+    if (!data) return;
+    const previousColors = ["#8B4B30", "#52725E", "#BC6249", "#8A6A9B"];
+    const styles = warm ? Object.fromEntries(Object.entries(curvesByKey).map(([key, style], index) =>
+        [key, { ...style, color: previousColors[index] }])) : curvesByKey;
+    const chart = find("curve-chart");
+    renderYieldLegend(find("legend"), data.curves, styles);
+    find("curve-content").hidden = false;
+    const render = () => drawYieldChart(chart, data, styles, warm);
+    render();
+    new ResizeObserver(render).observe(chart.parentElement);
 }
-
-async function showLastUpdate() {
-    const element = document.getElementById("dashboard-updated");
-    const valid = (data) => typeof data.updated_at === "string" &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(data.updated_at) && Number.isFinite(Date.parse(data.updated_at));
-    const fallback = fetchSnapshot("./dashboard-update.json", valid).catch(() => null);
-    const latest = await fetchSnapshot("https://raw.githubusercontent.com/disa-star/macro-monitor/main/dashboard-update.json", valid)
-        .catch(() => fallback);
-    if (!latest) {
-        element.textContent = "暂不可用";
-        return;
-    }
-    const formatter = new Intl.DateTimeFormat("zh-CN", {
-        timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-    });
-    element.dateTime = latest.updated_at;
-    element.textContent = formatter.format(new Date(latest.updated_at));
-}
-
-showDashboard();
-showLastUpdate();

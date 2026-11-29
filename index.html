@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=9">
-    <script src="./display-settings.js?v=1" defer></script>
-    <script src="./dashboard.js?v=5" defer></script>
-    <script src="./market-tracker.js?v=2" defer></script>
-    <script src="./sector-rotation.js?v=5" defer></script>
+    <link rel="stylesheet" href="./dashboard.css?v=10">
+    <script src="./dashboard.js?v=6" defer></script>
+    <script src="./market-tracker.js?v=3" defer></script>
+    <script src="./sector-rotation.js?v=6" defer></script>
+    <script src="./opening-comparison.js?v=1" defer></script>
+    <script src="./display-settings.js?v=2" defer></script>
 </head>
 <body class="dashboard-shell">
     <header class="masthead">
@@ -19,9 +20,10 @@
         <div class="masthead-copy">
             <h1>Macro Monitor</h1>
             <p class="last-update" lang="zh-CN">
-                上次更新时间（北京时间）<time id="dashboard-updated">载入中…</time>
+                <span id="dashboard-updated-label">上次更新时间（北京时间）</span><time id="dashboard-updated">载入中…</time>
             </p>
         </div>
+        <button type="button" id="opening-switch" class="opening-switch" aria-controls="comparison-viewport" lang="zh-CN">上次开盘</button>
     </header>
     <aside id="display-settings" class="display-settings" aria-labelledby="display-settings-title" data-open="false">
         <h2 id="display-settings-title" lang="zh-CN">展示内容设置</h2>
@@ -29,107 +31,127 @@
     </aside>
     <main class="dashboard">
         <p id="dashboard-empty" class="card dashboard-empty" lang="zh-CN" hidden>暂无显示中的栏目。可在「展示内容设置」中打开。</p>
-        <section id="nominal-yield-curve" class="card" aria-labelledby="curve-title">
-            <header class="card-header">
-                <h2 id="curve-title">Nominal Yield Curve</h2>
-                <p>U.S. Treasury par yields across 14 maturities</p>
-            </header>
-            <p id="status" class="status" role="status">Loading Treasury yield curves…</p>
-            <div id="curve-content" hidden>
-                <ul id="legend" class="legend" aria-label="Curve dates"></ul>
-                <figure>
-                    <svg id="curve-chart" role="img" aria-label="Four U.S. Treasury nominal yield curves across 14 maturities."></svg>
-                    <figcaption>Maturity · Yield in percent</figcaption>
-                </figure>
-            </div>
-            <footer class="card-footer">
-                <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Department of the Treasury</a>
-                <span>Scheduled for 9:00 a.m. New York time on NYSE trading days</span>
-            </footer>
-        </section>
-        <section id="market-probability-tracker" class="card" aria-labelledby="tracker-title">
-            <header class="card-header">
-                <h2 id="tracker-title">Market Probability Tracker</h2>
-                <p>Market-implied rates from three-month SOFR options</p>
-            </header>
-            <p id="tracker-status" class="status" role="status">Loading market probabilities…</p>
-            <div id="tracker-content" hidden>
-                <div class="tracker-controls">
-                    <div class="tracker-views" role="group" aria-label="Tracker view">
-                        <button type="button" data-tracker-view="moves" aria-pressed="false">Rate moves</button>
-                        <button type="button" data-tracker-view="ranges" aria-pressed="false">Target ranges</button>
-                        <button type="button" data-tracker-view="path" aria-pressed="true">SOFR path</button>
+        <div id="comparison-viewport" class="comparison-viewport">
+            <div id="comparison-pages" class="comparison-pages">
+                <div id="dashboard-previous" class="dashboard-view dashboard-previous" aria-labelledby="previous-heading" lang="zh-CN">
+                    <header class="snapshot-heading">
+                        <h2 id="previous-heading">上次开盘</h2>
+                        <p id="previous-date">正在读取已保存的快照…</p>
+                    </header>
+                    <p id="previous-message" class="card dashboard-empty" hidden></p>
+                    <div id="previous-cards" class="snapshot-cards" lang="en" hidden></div>
+                </div>
+                <div id="dashboard-today" class="dashboard-view" aria-labelledby="today-heading">
+                    <header class="snapshot-heading today-heading" lang="zh-CN">
+                        <h2 id="today-heading">今日信息</h2>
+                        <p id="today-date">北京时间</p>
+                    </header>
+                    <div id="today-cards" class="snapshot-cards">
+                        <section id="nominal-yield-curve" class="card" aria-labelledby="curve-title">
+                            <header class="card-header">
+                                <h2 id="curve-title">Nominal Yield Curve</h2>
+                                <p>U.S. Treasury par yields across 14 maturities</p>
+                            </header>
+                            <p id="status" class="status" role="status">Loading Treasury yield curves…</p>
+                            <div id="curve-content" hidden>
+                                <ul id="legend" class="legend" aria-label="Curve dates"></ul>
+                                <figure>
+                                    <svg id="curve-chart" class="curve-chart" role="img" aria-label="Four U.S. Treasury nominal yield curves across 14 maturities."></svg>
+                                    <figcaption>Maturity · Yield in percent</figcaption>
+                                </figure>
+                            </div>
+                            <footer class="card-footer">
+                                <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Department of the Treasury</a>
+                                <span>Scheduled for 9:00 a.m. New York time on NYSE trading days</span>
+                            </footer>
+                        </section>
+                        <section id="market-probability-tracker" class="card" aria-labelledby="tracker-title">
+                            <header class="card-header">
+                                <h2 id="tracker-title">Market Probability Tracker</h2>
+                                <p>Market-implied rates from three-month SOFR options</p>
+                            </header>
+                            <p id="tracker-status" class="status" role="status">Loading market probabilities…</p>
+                            <div id="tracker-content" hidden>
+                                <div class="tracker-controls">
+                                    <div class="tracker-views" role="group" aria-label="Tracker view">
+                                        <button type="button" data-tracker-view="moves" aria-pressed="false">Rate moves</button>
+                                        <button type="button" data-tracker-view="ranges" aria-pressed="false">Target ranges</button>
+                                        <button type="button" data-tracker-view="path" aria-pressed="true">SOFR path</button>
+                                    </div>
+                                    <label id="tracker-quarter-control" for="tracker-quarter" hidden>
+                                        Quarter starting
+                                        <select id="tracker-quarter"></select>
+                                    </label>
+                                </div>
+                                <div id="tracker-moves" hidden>
+                                    <dl class="tracker-metrics">
+                                        <div><dt>25+ bp cut</dt><dd id="tracker-cut"></dd></div>
+                                        <div><dt>25+ bp hike</dt><dd id="tracker-hike"></dd></div>
+                                    </dl>
+                                    <figure>
+                                        <svg id="tracker-move-chart" class="tracker-chart" role="img" aria-label="Six-week history of market-implied rate cut and hike probabilities"></svg>
+                                        <figcaption>Market-implied probability over the past six weeks</figcaption>
+                                    </figure>
+                                </div>
+                                <figure id="tracker-ranges" hidden>
+                                    <ul id="tracker-range-bars" class="tracker-range-bars" aria-label="Target range probabilities"></ul>
+                                    <figcaption>Federal funds target range probabilities</figcaption>
+                                </figure>
+                                <figure id="tracker-path">
+                                    <svg id="tracker-path-chart" class="tracker-chart" role="img" aria-label="Expected three-month SOFR for the four nearest quarterly contracts and the 25th to 75th percentile band"></svg>
+                                    <figcaption>Expected three-month SOFR · Shaded band shows the 25th–75th percentiles</figcaption>
+                                </figure>
+                            </div>
+                            <footer class="card-footer">
+                                <a href="https://www.atlantafed.org/en/research-and-data/data/market-probability-tracker">Federal Reserve Bank of Atlanta</a>
+                                <span id="tracker-observation"></span>
+                            </footer>
+                        </section>
+                        <section id="sector-rotation" class="card" aria-labelledby="rrg-title">
+                            <header class="card-header">
+                                <h2 id="rrg-title">Sector Rotation</h2>
+                                <p>11 sectors and the PHLX Semiconductor Index vs SPY</p>
+                            </header>
+                            <p id="rrg-status" class="status" role="status">Loading sector rotation…</p>
+                            <div id="rrg-content" hidden>
+                                <div id="rrg-periods" class="tracker-views rrg-periods" role="group" aria-label="Sector rotation time window">
+                                    <button type="button" data-months="1" aria-pressed="true">1M</button>
+                                    <button type="button" data-months="3" aria-pressed="false">3M</button>
+                                    <button type="button" data-months="6" aria-pressed="false">6M</button>
+                                </div>
+                                <div class="rrg-grid">
+                                    <section class="rrg-panel" aria-labelledby="rrg-graph-heading">
+                                        <h3 id="rrg-graph-heading">Relative Rotation Graph</h3>
+                                        <figure>
+                                            <svg id="rrg-chart" class="rrg-chart" role="img" aria-label="Weekly sector trails plotted by RS-Ratio and RS-Momentum around 100, 100"></svg>
+                                            <figcaption>Smoothed weekly trails · Dots mark the latest observation</figcaption>
+                                        </figure>
+                                        <div id="rrg-sectors" class="rrg-sectors" role="group" aria-label="Toggle plotted sectors and index"></div>
+                                        <p id="rrg-selection" class="rrg-selection" aria-live="polite" hidden>Choose a label to show its curves.</p>
+                                    </section>
+                                    <section class="rrg-panel" aria-labelledby="rrg-relative-heading">
+                                        <h3 id="rrg-relative-heading">Relative Strength vs SPY</h3>
+                                        <figure>
+                                            <svg id="rrg-relative" class="rrg-chart" role="img" aria-label="Relative strength indexed to 100 for the top three and bottom three sectors"></svg>
+                                            <figcaption>Smoothed daily series · Window start = 100</figcaption>
+                                        </figure>
+                                        <div id="rrg-rankings" class="rrg-rankings"></div>
+                                    </section>
+                                </div>
+                            </div>
+                            <footer class="card-footer">
+                                <div class="rrg-sources">
+                                    <a href="https://www.ssga.com/us/en/intermediary/fund-finder?tab=documents">State Street NAVs</a>
+                                    <a href="https://fred.stlouisfed.org/series/NASDAQXSOX">XSOX · Nasdaq via FRED</a>
+                                    <a href="https://github.com/BennyThadikaran/RRG-Lite/wiki/RS-ratio-and-Momentum-calculations">RRG-Lite method</a>
+                                </div>
+                                <span id="rrg-observation"></span>
+                            </footer>
+                        </section>
                     </div>
-                    <label id="tracker-quarter-control" for="tracker-quarter" hidden>
-                        Quarter starting
-                        <select id="tracker-quarter"></select>
-                    </label>
-                </div>
-                <div id="tracker-moves" hidden>
-                    <dl class="tracker-metrics">
-                        <div><dt>25+ bp cut</dt><dd id="tracker-cut"></dd></div>
-                        <div><dt>25+ bp hike</dt><dd id="tracker-hike"></dd></div>
-                    </dl>
-                    <figure>
-                        <svg id="tracker-move-chart" class="tracker-chart" role="img" aria-label="Six-week history of market-implied rate cut and hike probabilities"></svg>
-                        <figcaption>Market-implied probability over the past six weeks</figcaption>
-                    </figure>
-                </div>
-                <figure id="tracker-ranges" hidden>
-                    <ul id="tracker-range-bars" class="tracker-range-bars" aria-label="Target range probabilities"></ul>
-                    <figcaption>Federal funds target range probabilities</figcaption>
-                </figure>
-                <figure id="tracker-path">
-                    <svg id="tracker-path-chart" class="tracker-chart" role="img" aria-label="Expected three-month SOFR for the four nearest quarterly contracts and the 25th to 75th percentile band"></svg>
-                    <figcaption>Expected three-month SOFR · Shaded band shows the 25th–75th percentiles</figcaption>
-                </figure>
-            </div>
-            <footer class="card-footer">
-                <a href="https://www.atlantafed.org/en/research-and-data/data/market-probability-tracker">Federal Reserve Bank of Atlanta</a>
-                <span id="tracker-observation"></span>
-            </footer>
-        </section>
-        <section id="sector-rotation" class="card" aria-labelledby="rrg-title">
-            <header class="card-header">
-                <h2 id="rrg-title">Sector Rotation</h2>
-                <p>11 sectors and the PHLX Semiconductor Index vs SPY</p>
-            </header>
-            <p id="rrg-status" class="status" role="status">Loading sector rotation…</p>
-            <div id="rrg-content" hidden>
-                <div id="rrg-periods" class="tracker-views rrg-periods" role="group" aria-label="Sector rotation time window">
-                    <button type="button" data-months="1" aria-pressed="true">1M</button>
-                    <button type="button" data-months="3" aria-pressed="false">3M</button>
-                    <button type="button" data-months="6" aria-pressed="false">6M</button>
-                </div>
-                <div class="rrg-grid">
-                    <section class="rrg-panel" aria-labelledby="rrg-graph-heading">
-                        <h3 id="rrg-graph-heading">Relative Rotation Graph</h3>
-                        <figure>
-                            <svg id="rrg-chart" class="rrg-chart" role="img" aria-label="Weekly sector trails plotted by RS-Ratio and RS-Momentum around 100, 100"></svg>
-                            <figcaption>Smoothed weekly trails · Dots mark the latest observation</figcaption>
-                        </figure>
-                        <div id="rrg-sectors" class="rrg-sectors" role="group" aria-label="Toggle plotted sectors and index"></div>
-                        <p id="rrg-selection" class="rrg-selection" aria-live="polite" hidden>Choose a label to show its curves.</p>
-                    </section>
-                    <section class="rrg-panel" aria-labelledby="rrg-relative-heading">
-                        <h3 id="rrg-relative-heading">Relative Strength vs SPY</h3>
-                        <figure>
-                            <svg id="rrg-relative" class="rrg-chart" role="img" aria-label="Relative strength indexed to 100 for the top three and bottom three sectors"></svg>
-                            <figcaption>Smoothed daily series · Window start = 100</figcaption>
-                        </figure>
-                        <div id="rrg-rankings" class="rrg-rankings"></div>
-                    </section>
                 </div>
             </div>
-            <footer class="card-footer">
-                <div class="rrg-sources">
-                    <a href="https://www.ssga.com/us/en/intermediary/fund-finder?tab=documents">State Street NAVs</a>
-                    <a href="https://fred.stlouisfed.org/series/NASDAQXSOX">XSOX · Nasdaq via FRED</a>
-                    <a href="https://github.com/BennyThadikaran/RRG-Lite/wiki/RS-ratio-and-Momentum-calculations">RRG-Lite method</a>
-                </div>
-                <span id="rrg-observation"></span>
-            </footer>
-        </section>
+        </div>
     </main>
 </body>
 </html>

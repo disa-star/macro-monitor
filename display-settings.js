@@ -9,11 +9,7 @@
     const menu = document.getElementById("settings-menu");
     const empty = document.getElementById("dashboard-empty");
     const mobile = window.matchMedia("(max-width: 820px)");
-    const controls = [...document.querySelectorAll(".dashboard > section.card[aria-labelledby]")].map((card) => {
-        const heading = document.getElementById(card.getAttribute("aria-labelledby"));
-        const key = heading.textContent.trim();
-        if (!card.id) card.id = heading.id + "-card";
-
+    function addSwitch(key, targets, defaultValue) {
         const label = document.createElement("label");
         label.className = "display-option";
         const name = document.createElement("span");
@@ -21,11 +17,20 @@
         const input = document.createElement("input");
         input.type = "checkbox";
         input.setAttribute("role", "switch");
-        input.setAttribute("aria-controls", card.id);
+        input.setAttribute("aria-controls", targets.join(" "));
         label.append(name, input);
         settingsList.append(label);
-        return { input, key, card };
+        return { input, key, defaultValue };
+    }
+
+    const cards = [...document.querySelectorAll("#today-cards > section.card[aria-labelledby]")].map((card) => {
+        const heading = document.getElementById(card.getAttribute("aria-labelledby"));
+        const previous = document.getElementById("previous-" + card.id);
+        return { ...addSwitch(heading.textContent.trim(), [card.id, previous.id], 1), card, previous };
     });
+    const compare = addSwitch("展示昨日开盘时信息", ["comparison-viewport"], 0);
+    compare.input.parentElement.lang = "zh-CN";
+    const controls = [...cards, compare];
     let preferences;
 
     function readCookie() {
@@ -41,7 +46,10 @@
     }
 
     function defaultsForMissing(saved) {
-        return Object.fromEntries(controls.map(({ key }) => [key, saved?.[key] === 0 ? 0 : 1]));
+        return Object.fromEntries(controls.map(({ key, defaultValue }) => {
+            const stored = saved?.[key];
+            return [key, stored === 0 || stored === 1 ? stored : defaultValue];
+        }));
     }
 
     function save(state) {
@@ -53,12 +61,15 @@
         }
     }
 
-    function apply(preferences) {
-        for (const { input, key, card } of controls) {
+    function apply(preferences, fromCompareSwitch = false) {
+        for (const { input, key, card, previous } of cards) {
             input.checked = preferences[key] === 1;
             card.hidden = !input.checked;
+            previous.hidden = !input.checked;
         }
-        empty.hidden = controls.some(({ input }) => input.checked);
+        compare.input.checked = preferences[compare.key] === 1;
+        openingComparison.setEnabled(compare.input.checked, fromCompareSwitch);
+        empty.hidden = cards.some(({ input }) => input.checked);
     }
 
     function restore() {
@@ -72,8 +83,10 @@
     }
 
     function setMenu(open) {
+        const wasOpen = panel.dataset.open === "true";
         panel.dataset.open = String(open);
         menu.setAttribute("aria-expanded", String(open));
+        if (wasOpen && !open) openingComparison.menuClosed();
     }
 
     for (const { input, key } of controls) {
@@ -81,7 +94,7 @@
             preferences = defaultsForMissing(readCookie() ?? preferences);
             preferences[key] = Number(input.checked);
             save(preferences);
-            apply(preferences);
+            apply(preferences, key === compare.key);
         });
     }
     menu.addEventListener("click", () => setMenu(panel.dataset.open !== "true"));

@@ -1,9 +1,9 @@
 "use strict";
 
-(() => {
+function mountSectorRotation(find, archive) {
     const palette = ["#2F467A", "#1B8B77", "#F06A5A", "#4DBBD5", "#F5B297", "#C7BCF5",
         "#8751A6", "#A27600", "#536D43", "#B94F93", "#087799", "#944226"];
-    const byId = (id) => document.getElementById(`rrg-${id}`);
+    const byId = (id) => find(`rrg-${id}`);
     const periodButtons = [...byId("periods").querySelectorAll("button")];
     const rotationChart = byId("chart");
     const relativeChart = byId("relative");
@@ -12,6 +12,7 @@
     const changeValue = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
 
     function validSnapshot(data) {
+        if (!data) return false;
         const daily = data.daily_dates;
         const weekly = data.weekly_dates;
         if (data.benchmark !== "SPY" || !isoDate.test(data.date)) return false;
@@ -267,20 +268,10 @@
     }
 
     async function load() {
-        const state = byId("status");
-        const fallback = fetchSnapshot("./sector-rotation.json", validSnapshot).catch(() => null);
-        const url = "https://raw.githubusercontent.com/disa-star/macro-monitor/main/sector-rotation.json";
-        let snapshot;
-        try {
-            snapshot = await fetchSnapshot(url, validSnapshot);
-            state.hidden = true;
-        } catch {
-            snapshot = await fallback;
-            state.textContent = snapshot ? "Showing the snapshot bundled with this page."
-                : "Sector rotation could not be loaded. Reload to try again.";
-        }
+        const snapshot = await loadWidgetData("sector-rotation.json", validSnapshot, archive,
+            byId("status"), "Sector rotation could not be loaded.");
         if (snapshot) startCharts(snapshot);
     }
 
     load();
-})();
+}
