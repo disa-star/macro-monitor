@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Macro Monitor</title>
-    <link rel="stylesheet" href="./dashboard.css?v=10">
+    <link rel="stylesheet" href="./dashboard.css?v=11">
     <script src="./dashboard.js?v=6" defer></script>
     <script src="./market-tracker.js?v=3" defer></script>
     <script src="./sector-rotation.js?v=6" defer></script>
-    <script src="./opening-comparison.js?v=1" defer></script>
-    <script src="./display-settings.js?v=2" defer></script>
+    <script src="./opening-comparison.js?v=2" defer></script>
+    <script src="./display-settings.js?v=3" defer></script>
 </head>
 <body class="dashboard-shell">
     <header class="masthead">
@@ -23,7 +23,6 @@
                 <span id="dashboard-updated-label">上次更新时间（北京时间）</span><time id="dashboard-updated">载入中…</time>
             </p>
         </div>
-        <button type="button" id="opening-switch" class="opening-switch" aria-controls="comparison-viewport" lang="zh-CN">上次开盘</button>
     </header>
     <aside id="display-settings" class="display-settings" aria-labelledby="display-settings-title" data-open="false">
         <h2 id="display-settings-title" lang="zh-CN">展示内容设置</h2>
@@ -31,7 +30,7 @@
     </aside>
     <main class="dashboard">
         <p id="dashboard-empty" class="card dashboard-empty" lang="zh-CN" hidden>暂无显示中的栏目。可在「展示内容设置」中打开。</p>
-        <div id="comparison-viewport" class="comparison-viewport">
+        <div id="comparison-viewport" class="comparison-viewport" role="region" aria-label="Dashboard snapshots">
             <div id="comparison-pages" class="comparison-pages">
                 <div id="dashboard-previous" class="dashboard-view dashboard-previous" aria-labelledby="previous-heading" lang="zh-CN">
                     <header class="snapshot-heading">

@@ -83,10 +83,8 @@
     }
 
     function setMenu(open) {
-        const wasOpen = panel.dataset.open === "true";
         panel.dataset.open = String(open);
         menu.setAttribute("aria-expanded", String(open));
-        if (wasOpen && !open) openingComparison.menuClosed();
     }
 
     for (const { input, key } of controls) {

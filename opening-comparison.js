@@ -7,15 +7,15 @@ const openingComparison = (() => {
     const pages = get("comparison-pages");
     const today = get("dashboard-today");
     const previous = get("dashboard-previous");
-    const switcher = get("opening-switch");
+    const settings = get("display-settings");
+    const empty = get("dashboard-empty");
     const time = get("dashboard-updated");
     const timeLabel = get("dashboard-updated-label");
     const mobile = window.matchMedia("(max-width: 820px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let enabled = false;
     let showingPrevious = false;
-    let previewPending = false;
-    let preview;
+    let nudgeAnimations = [];
     let todayTime;
     let archived = null;
     let archiveRequest;
@@ -56,18 +56,15 @@ const openingComparison = (() => {
         time.textContent = value ? beijingTime.format(new Date(value))
             : (warm ? !archiveRequest : todayTime === undefined) ? "载入中…"
                 : warm ? "暂无快照" : "暂不可用";
-        switcher.textContent = warm ? "今日" : "上次开盘";
-        switcher.setAttribute("aria-label", warm ? "切换到今日信息" : "切换到上次开盘信息");
+        viewport.tabIndex = enabled && mobile.matches ? 0 : -1;
         today.inert = warm;
         previous.inert = !enabled || (mobile.matches && !warm);
     }
 
-    function moveTo(warm, smooth) {
-        viewport.scrollTo({ left: warm ? 0 : viewport.clientWidth, behavior: smooth ? "smooth" : "instant" });
-        if (!smooth) {
-            showingPrevious = warm;
-            renderHeader();
-        }
+    function moveTo(warm) {
+        viewport.scrollTo({ left: warm ? 0 : viewport.clientWidth, behavior: "instant" });
+        showingPrevious = warm;
+        renderHeader();
     }
 
     function loadArchive() {
@@ -96,23 +93,37 @@ const openingComparison = (() => {
         if (next === enabled) return;
         enabled = next;
         document.body.dataset.compare = String(enabled);
-        preview?.cancel();
-        previewPending = next && fromSwitch && mobile.matches;
+        cancelNudge();
         showingPrevious = false;
         if (enabled) loadArchive();
-        if (mobile.matches) moveTo(false, false);
+        if (mobile.matches) moveTo(false);
         else renderHeader();
+        if (enabled && fromSwitch && mobile.matches && !reducedMotion.matches) nudgePage();
     }
 
-    function menuClosed() {
-        if (!previewPending) return;
-        previewPending = false;
-        if (!enabled || !mobile.matches || showingPrevious || reducedMotion.matches) return;
-        preview = pages.animate([
+    function cancelNudge() {
+        for (const animation of nudgeAnimations) animation.cancel();
+        nudgeAnimations = [];
+        delete viewport.dataset.nudging;
+    }
+
+    function nudgePage() {
+        // Move the visible surfaces while keeping the viewport in place so the left pane peeks through.
+        viewport.dataset.nudging = "true";
+        viewport.scrollLeft = viewport.clientWidth;
+        const frames = [
             { transform: "translateX(0)" },
-            { transform: "translateX(30px)", offset: .45 },
+            { transform: "translateX(28px)", offset: .45 },
             { transform: "translateX(0)" },
-        ], { duration: 520, easing: "ease-in-out" });
+        ];
+        const animations = [header, pages, settings, empty].filter((element) => element.getClientRects().length)
+            .map((element) => element.animate(frames, { duration: 500, easing: "ease-in-out" }));
+        nudgeAnimations = animations;
+        animations[0].onfinish = () => {
+            if (nudgeAnimations !== animations) return;
+            nudgeAnimations = [];
+            delete viewport.dataset.nudging;
+        };
     }
 
     viewport.addEventListener("scroll", () => {
@@ -123,17 +134,16 @@ const openingComparison = (() => {
             renderHeader();
         }
     }, { passive: true });
-    viewport.addEventListener("pointerdown", () => preview?.cancel(), { passive: true });
-    switcher.addEventListener("click", () => moveTo(!showingPrevious, !reducedMotion.matches));
+    viewport.addEventListener("pointerdown", cancelNudge, { passive: true });
     mobile.addEventListener("change", () => {
-        preview?.cancel();
-        if (enabled && mobile.matches) moveTo(false, false);
+        cancelNudge();
+        if (enabled && mobile.matches) moveTo(false);
         else renderHeader();
     });
     let lastWidth = viewport.clientWidth;
     new ResizeObserver(() => {
         const width = viewport.clientWidth;
-        if (width !== lastWidth && enabled && mobile.matches) moveTo(showingPrevious, false);
+        if (width !== lastWidth && enabled && mobile.matches) moveTo(showingPrevious);
         lastWidth = width;
     }).observe(viewport);
 
@@ -144,5 +154,5 @@ const openingComparison = (() => {
         renderHeader();
     });
 
-    return { setEnabled, menuClosed };
+    return { setEnabled };
 })();
