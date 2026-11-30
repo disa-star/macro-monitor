@@ -2,8 +2,10 @@ name: Update Macro Monitor
 
 on:
   schedule:
-    - cron: '0 9 * * 1-5'
-      timezone: America/New_York
+    # Run at 09:00 New York, with a second chance at 09:11.
+    # The eligibility step selects the UTC hour for the active NY offset.
+    - cron: '0,11 13 * * 1-5'
+    - cron: '0,11 14 * * 1-5'
   push:
     branches: [main]
     paths:
@@ -30,13 +32,24 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
-        id: python
         with:
           python-version: '3.12'
       - name: Install NYSE calendar
         if: github.event_name == 'schedule'
         run: python -m pip install 'exchange-calendars==4.13.3'
+      - name: Check scheduled refresh eligibility
+        id: refresh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CRON_EXPRESSION: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT_NAME" = schedule ]; then
+            python record_dashboard_refresh.py --check-cron "$CRON_EXPRESSION" >> "$GITHUB_OUTPUT"
+          else
+            printf 'run=true\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Download Treasury par yields
+        if: steps.refresh.outputs.run == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -46,7 +59,7 @@ jobs:
             python update_yield_curves.py
           fi
       - name: Download Atlanta Fed market probabilities
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.refresh.outputs.run == 'true' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -56,7 +69,7 @@ jobs:
             python update_market_tracker.py
           fi
       - name: Download fund NAVs and XSOX and calculate sector rotation
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.refresh.outputs.run == 'true' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -66,6 +79,7 @@ jobs:
             python update_sector_rotation.py
           fi
       - name: Record successful dashboard refresh time
+        if: steps.refresh.outputs.run == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -75,7 +89,7 @@ jobs:
             python record_dashboard_refresh.py
           fi
       - name: Publish updated dashboard data
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.refresh.outputs.run == 'true' }}
         run: |
           git add -- yield-curves.json market-tracker.json sector-rotation.json dashboard-update.json opening-snapshots.json
           if git diff --cached --quiet; then

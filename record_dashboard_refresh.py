@@ -1,12 +1,14 @@
 import argparse
 import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent
 OPENINGS = ROOT / "opening-snapshots.json"
+UPDATED = ROOT / "dashboard-update.json"
+NEW_YORK = ZoneInfo("America/New_York")
 MARKET_DATA = {
     "yields": "yield-curves.json",
     "probabilities": "market-tracker.json",
@@ -18,6 +20,19 @@ def write_snapshot(path, data):
     pending = path.with_suffix(".tmp")
     pending.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     os.replace(pending, path)
+
+
+def read_refresh_state():
+    return json.loads(UPDATED.read_text(encoding="utf-8")) if UPDATED.exists() else {}
+
+
+def scheduled_update_due(now, cron, calendar, refresh):
+    local = now.astimezone(NEW_YORK)
+    session = local.date().isoformat()
+    utc_hour = datetime.combine(local.date(), time(9), NEW_YORK).astimezone(UTC).hour
+    if int(cron.split()[1]) != utc_hour or local.hour < 9:
+        return False
+    return calendar.is_session(session) and refresh.get("scheduled_session") != session
 
 
 def rotate_openings(archive, session, preceding_session, snapshot):
@@ -51,20 +66,30 @@ def capture_opening(calendar, session, now, updated_at):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scheduled", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--scheduled", action="store_true")
+    mode.add_argument("--check-cron")
     args = parser.parse_args()
     now = datetime.now(UTC)
     updated_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    if args.scheduled:
+    refresh = read_refresh_state()
+    if args.scheduled or args.check_cron:
         from exchange_calendars import get_calendar
 
-        session = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
         calendar = get_calendar("XNYS")
+        if args.check_cron:
+            eligible = scheduled_update_due(now, args.check_cron, calendar, refresh)
+            print(f"run={'true' if eligible else 'false'}")
+            return
+
+        session = now.astimezone(NEW_YORK).date().isoformat()
         if not calendar.is_session(session):
             return
         capture_opening(calendar, session, now, updated_at)
+        refresh["scheduled_session"] = session
 
-    write_snapshot(ROOT / "dashboard-update.json", {"updated_at": updated_at})
+    refresh["updated_at"] = updated_at
+    write_snapshot(UPDATED, refresh)
     print(f"All dashboard data refreshed at {updated_at}")
 
 
