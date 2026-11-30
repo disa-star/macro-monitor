@@ -26,13 +26,14 @@ def read_refresh_state():
     return json.loads(UPDATED.read_text(encoding="utf-8")) if UPDATED.exists() else {}
 
 
-def scheduled_update_due(now, cron, calendar, refresh):
+def eligible_preopen_session(now, calendar, refresh):
     local = now.astimezone(NEW_YORK)
     session = local.date().isoformat()
-    utc_hour = datetime.combine(local.date(), time(9), NEW_YORK).astimezone(UTC).hour
-    if int(cron.split()[1]) != utc_hour or local.hour < 9:
-        return False
-    return calendar.is_session(session) and refresh.get("scheduled_session") != session
+    if local.time() < time(9) or refresh.get("scheduled_session") == session:
+        return None
+    if not calendar.is_session(session) or now >= calendar.session_open(session):
+        return None
+    return session
 
 
 def rotate_openings(archive, session, preceding_session, snapshot):
@@ -44,49 +45,44 @@ def rotate_openings(archive, session, preceding_session, snapshot):
     return {"current": snapshot, "previous": previous}
 
 
-def capture_opening(calendar, session, now, updated_at):
+def capture_opening(calendar, session, updated_at):
     old = json.loads(OPENINGS.read_text(encoding="utf-8"))
-    snapshot = None
-    if now < calendar.session_open(session):
-        snapshot = {
-            "session": session,
-            "updated_at": updated_at,
-            **{key: json.loads((ROOT / name).read_text(encoding="utf-8")) for key, name in MARKET_DATA.items()},
-        }
-    else:
-        print(f"{session}: refresh finished after the opening bell, so there is no new opening capture.")
+    snapshot = {
+        "session": session,
+        "updated_at": updated_at,
+        **{key: json.loads((ROOT / name).read_text(encoding="utf-8")) for key, name in MARKET_DATA.items()},
+    }
     preceding = calendar.previous_session(session).date().isoformat()
     new = rotate_openings(old, session, preceding, snapshot)
     if new != old:
         write_snapshot(OPENINGS, new)
-        present = session if snapshot else "not available"
         prior = preceding if new["previous"] else "not available"
-        print(f"Opening snapshots recorded. Current: {present}. Previous: {prior}.")
+        print(f"Opening snapshots recorded. Current: {session}. Previous: {prior}.")
 
 
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--scheduled", action="store_true")
-    mode.add_argument("--check-cron")
+    mode.add_argument("--check-preopen", action="store_true")
     args = parser.parse_args()
     now = datetime.now(UTC)
     updated_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     refresh = read_refresh_state()
-    if args.scheduled or args.check_cron:
+    if args.scheduled or args.check_preopen:
         from exchange_calendars import get_calendar
 
         calendar = get_calendar("XNYS")
-        if args.check_cron:
-            eligible = scheduled_update_due(now, args.check_cron, calendar, refresh)
-            print(f"run={'true' if eligible else 'false'}")
+        session = eligible_preopen_session(now, calendar, refresh)
+        if args.check_preopen:
+            print(f"run={'true' if session else 'false'}")
             return
 
-        session = now.astimezone(NEW_YORK).date().isoformat()
-        if not calendar.is_session(session):
-            return
-        capture_opening(calendar, session, now, updated_at)
-        refresh["scheduled_session"] = session
+        if session:
+            capture_opening(calendar, session, updated_at)
+            refresh["scheduled_session"] = session
+        else:
+            print("No new opening capture: outside the NYSE pre-open window or already captured.")
 
     refresh["updated_at"] = updated_at
     write_snapshot(UPDATED, refresh)

@@ -1,0 +1,16 @@
+name: Refresh Macro Monitor Before NYSE Open
+
+on:
+  schedule:
+    # 09:00 New York is 13:00 UTC in summer and 14:00 UTC in winter.
+    # The refresh job checks the actual NYSE calendar and pre-open window.
+    - cron: '0,7,14,21 13,14 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    uses: ./.github/workflows/update-yield-curve.yml
+    with:
+      premarket: true
