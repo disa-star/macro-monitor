@@ -6,6 +6,8 @@ on:
     # The eligibility step selects the UTC hour for the active NY offset.
     - cron: '0,11 13 * * 1-5'
     - cron: '0,11 14 * * 1-5'
+    # Temporary live schedule test. Remove after the run is observed.
+    - cron: '45 14 30 11 *'
   push:
     branches: [main]
     paths:
@@ -44,6 +46,12 @@ jobs:
           CRON_EXPRESSION: ${{ github.event.schedule }}
         run: |
           if [ "$EVENT_NAME" = schedule ]; then
+            if [ "$CRON_EXPRESSION" = '45 14 30 11 *' ]; then
+              if [ "$(date -u +%F)" != '2026-11-30' ]; then
+                exit 0
+              fi
+              printf 'test_run=true\n' >> "$GITHUB_OUTPUT"
+            fi
             python record_dashboard_refresh.py --check-cron "$CRON_EXPRESSION" >> "$GITHUB_OUTPUT"
           else
             printf 'run=true\n' >> "$GITHUB_OUTPUT"
@@ -82,8 +90,9 @@ jobs:
         if: steps.refresh.outputs.run == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
+          TEST_RUN: ${{ steps.refresh.outputs.test_run }}
         run: |
-          if [ "$EVENT_NAME" = schedule ]; then
+          if [ "$EVENT_NAME" = schedule ] && [ "$TEST_RUN" != true ]; then
             python record_dashboard_refresh.py --scheduled
           else
             python record_dashboard_refresh.py
