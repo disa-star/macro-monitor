@@ -1,6 +1,10 @@
 name: Refresh Macro Monitor Before NYSE Open
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macro-monitor-premarket.yml'
   schedule:
     # 09:00 New York is 13:00 UTC in summer and 14:00 UTC in winter.
     # The refresh job checks the actual NYSE calendar and pre-open window.
