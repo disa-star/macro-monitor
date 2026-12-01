@@ -42,7 +42,11 @@ def rotate_openings(archive, session, preceding_session, snapshot):
         return archive
     previous = next((item for item in (current, archive["previous"])
                      if item and item["session"] == preceding_session), None)
-    return {"current": snapshot, "previous": previous}
+    updated = {"current": snapshot, "previous": previous}
+    previous_refresh = archive.get("previous_refresh")
+    if previous is None and previous_refresh and previous_refresh.get("session") == preceding_session:
+        updated["previous_refresh"] = previous_refresh
+    return updated
 
 
 def capture_opening(calendar, session, updated_at):

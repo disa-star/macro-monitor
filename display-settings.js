@@ -9,11 +9,11 @@
     const menu = document.getElementById("settings-menu");
     const empty = document.getElementById("dashboard-empty");
     const mobile = window.matchMedia("(max-width: 820px)");
-    function addSwitch(key, targets, defaultValue) {
+    function addSwitch(key, targets, defaultValue, text = key) {
         const label = document.createElement("label");
         label.className = "display-option";
         const name = document.createElement("span");
-        name.textContent = key;
+        name.textContent = text;
         const input = document.createElement("input");
         input.type = "checkbox";
         input.setAttribute("role", "switch");
@@ -28,7 +28,7 @@
         const previous = document.getElementById("previous-" + card.id);
         return { ...addSwitch(heading.textContent.trim(), [card.id, previous.id], 1), card, previous };
     });
-    const compare = addSwitch("展示昨日开盘时信息", ["comparison-viewport"], 0);
+    const compare = addSwitch("展示昨日开盘时信息", ["comparison-viewport"], 0, "展示历史信息");
     compare.input.parentElement.lang = "zh-CN";
     const controls = [...cards, compare];
     let preferences;

@@ -18,6 +18,7 @@ const openingComparison = (() => {
     let nudgeAnimations = [];
     let todayTime;
     let archived = null;
+    let archivedFromRefresh = false;
     let archiveRequest;
 
     for (const card of get("today-cards").querySelectorAll(":scope > section.card[aria-labelledby]")) {
@@ -50,7 +51,8 @@ const openingComparison = (() => {
     function renderHeader() {
         const warm = enabled && mobile.matches && showingPrevious;
         header.dataset.openingView = warm ? "previous" : "today";
-        timeLabel.textContent = warm ? "开盘前快照（北京时间）" : "上次更新时间（北京时间）";
+        const archiveLabel = archivedFromRefresh ? "历史备份（北京时间）" : "开盘前快照（北京时间）";
+        timeLabel.textContent = warm ? archiveLabel : "上次更新时间（北京时间）";
         const value = warm ? archived?.updated_at : todayTime;
         if (value) time.dateTime = value; else time.removeAttribute("datetime");
         time.textContent = value ? beijingTime.format(new Date(value))
@@ -69,13 +71,16 @@ const openingComparison = (() => {
 
     function loadArchive() {
         if (archiveRequest) return;
-        const valid = (data) => data && (data.previous === null ||
-            (isoDate.test(data.previous?.session) && isTimestamp(data.previous.updated_at) &&
-                data.previous.yields && data.previous.probabilities && data.previous.rotation));
+        const validSnapshot = (item) => item === null ||
+            (isoDate.test(item?.session) && isTimestamp(item.updated_at) && item.yields && item.probabilities && item.rotation);
+        const valid = (data) => data && validSnapshot(data.previous) && validSnapshot(data.previous_refresh ?? null);
         archiveRequest = repositorySnapshot("opening-snapshots.json", valid).then(({ data }) => {
-            archived = data?.previous;
+            archived = data?.previous ?? data?.previous_refresh;
+            archivedFromRefresh = Boolean(!data?.previous && data?.previous_refresh);
             if (archived) {
-                get("previous-date").textContent = `美股交易日 ${archived.session} · 北京时间 ${beijingTime.format(new Date(archived.updated_at))}`;
+                const formatted = `北京时间 ${beijingTime.format(new Date(archived.updated_at))}`;
+                get("previous-heading").textContent = archivedFromRefresh ? "上次更新备份" : "上次开盘";
+                get("previous-date").textContent = archivedFromRefresh ? formatted : `美股交易日 ${archived.session} · ${formatted}`;
                 get("previous-cards").hidden = false;
                 mountColumns("previous-", archived);
             } else {
