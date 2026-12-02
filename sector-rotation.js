@@ -1,6 +1,6 @@
 "use strict";
 
-function mountSectorRotation(find, archive) {
+function mountSectorRotation(find, archive, comparison) {
     const palette = ["#2F467A", "#1B8B77", "#F06A5A", "#4DBBD5", "#F5B297", "#C7BCF5",
         "#8751A6", "#A27600", "#536D43", "#B94F93", "#087799", "#944226"];
     const byId = (id) => find(`rrg-${id}`);
@@ -61,8 +61,9 @@ function mountSectorRotation(find, archive) {
     }
 
     function extent(values) {
-        const excursion = Math.max(...values.map((value) => Math.abs(value - 100)));
-        const step = excursion < 2 ? .5 : 1;
+        const excursion = Math.max(0, ...values.map((value) => Math.abs(value - 100)));
+        const step = [.5, 1, 2, 2.5, 5, 10, 20, 40, 80].find((size) => (excursion + .2) / size <= 4)
+            ?? Math.ceil((excursion + .2) / 4);
         return { step, intervals: Math.max(2, Math.ceil((excursion + .2) / step)) };
     }
 
@@ -72,12 +73,13 @@ function mountSectorRotation(find, archive) {
             "stroke-linejoin": "round", "stroke-dasharray": dash });
     }
 
-    function drawRotation(sectors, date, hidden) {
+    function drawRotation(sectors, date, sources) {
         const { width, height } = size(rotationChart);
         if (!width) return;
         const left = 48, right = width - 9, top = 9, bottom = height - 41;
-        const xAxis = extent(sectors.flatMap(({ trail }) => trail.map(([x]) => x)));
-        const yAxis = extent(sectors.flatMap(({ trail }) => trail.map(([, y]) => y)));
+        const trails = sources.flatMap(({ trails }) => trails.flatMap(({ trail }) => trail));
+        const xAxis = extent(trails.map(([x]) => x));
+        const yAxis = extent(trails.map(([, y]) => y));
         const midX = (left + right) / 2, midY = (top + bottom) / 2;
         const x = (value) => midX + (value - 100) * (right - left) / (2 * xAxis.step * xAxis.intervals);
         const y = (value) => midY - (value - 100) * (bottom - top) / (2 * yAxis.step * yAxis.intervals);
@@ -114,7 +116,6 @@ function mountSectorRotation(find, archive) {
         nodes.push(svg("text", { transform: `translate(12 ${midY}) rotate(-90)`, "text-anchor": "middle", ...label }, "RS-Momentum"));
 
         for (const { ticker, name, color, trail } of sectors) {
-            if (hidden.has(ticker)) continue;
             const points = trail.map(([ratio, momentum]) => [x(ratio), y(momentum)]);
             const [cx, cy] = points.at(-1);
             const group = svg("g", { class: "rrg-trail", "data-symbol": ticker });
@@ -132,18 +133,19 @@ function mountSectorRotation(find, archive) {
         finish(rotationChart, width, height, nodes);
     }
 
-    function drawRelative(ranked, days, topCount) {
+    function drawRelative(ranked, days, topCount, sources) {
         const { width, height } = size(relativeChart);
         if (!width) return;
         const left = 34, right = width - 20, top = 11, bottom = height - 25;
-        const values = ranked.flatMap(({ displayed }) => displayed);
+        const values = sources.flatMap(({ ranked }) => ranked.flatMap(({ displayed }) => displayed));
         const min = Math.min(100, ...values), max = Math.max(100, ...values);
         const step = [.5, 1, 2, 2.5, 5, 10, 20, 40, 80].find((candidate) => (max - min) / candidate <= 5) ?? 100;
         const first = Math.floor((min - .08 * step) / step);
         const last = Math.ceil((max + .08 * step) / step);
         const dates = days.map(Date.parse);
-        const start = dates[0], end = dates.at(-1);
-        const x = (time) => left + (time - start) * (right - left) / (end - start);
+        const ticks = chartDateTicks(sources.flatMap(({ dates }) => dates));
+        const start = ticks[0], end = ticks.at(-1);
+        const x = (time) => start === end ? (left + right) / 2 : left + (time - start) * (right - left) / (end - start);
         const y = (value) => bottom - (value / step - first) * (bottom - top) / (last - first);
         const label = { "font-size": 10, fill: "#525e72" };
         const nodes = [];
@@ -156,7 +158,7 @@ function mountSectorRotation(find, archive) {
         if (!Number.isInteger(100 / step)) {
             nodes.push(svg("line", { x1: left, x2: right, y1: y(100), y2: y(100), stroke: "#7889a2" }));
         }
-        for (const date of [start, dates[Math.floor(dates.length / 2)], end]) {
+        for (const date of ticks) {
             nodes.push(svg("text", { x: x(date), y: height - 7, "text-anchor": "middle", ...label }, shortDate.format(date)));
         }
         for (const [i, { ticker, name, color, indexed, displayed }] of ranked.entries()) {
@@ -201,25 +203,26 @@ function mountSectorRotation(find, archive) {
     function startCharts(data) {
         const sectors = data.sectors.map((sector, index) => ({ ...sector, color: palette[index] }));
         const hidden = new Set();
-        let trails, ordered, dates, top, bottom;
-        function display() {
-            drawRotation(trails, data.date, hidden);
-            drawRelative([...top, ...bottom], dates, top.length);
-        }
+        let trails, ordered, dates;
 
         function update() {
             const visible = ordered.filter(({ ticker }) => !hidden.has(ticker));
             const topCount = Math.min(3, Math.ceil(visible.length / 2));
             const bottomCount = Math.min(3, visible.length - topCount);
-            top = visible.slice(0, topCount);
-            bottom = visible.slice(visible.length - bottomCount).reverse();
+            const top = visible.slice(0, topCount);
+            const bottom = visible.slice(visible.length - bottomCount).reverse();
             const rankings = byId("rankings");
             rankings.hidden = visible.length === 0;
             const groups = top.length ? [ranking(`Top ${top.length}`, top)] : [];
             if (bottom.length) groups.push(ranking(`Bottom ${bottom.length}`, bottom));
             rankings.replaceChildren(...groups);
             byId("selection").hidden = visible.length !== 0;
-            display();
+            const visibleTrails = trails.filter(({ ticker }) => !hidden.has(ticker));
+            const ranked = [...top, ...bottom];
+            comparison.update({ trails: visibleTrails, ranked, dates }, (sources) => {
+                drawRotation(visibleTrails, data.date, sources);
+                drawRelative(ranked, dates, topCount, sources);
+            });
         }
 
         function setWindow(months) {
@@ -264,7 +267,7 @@ function mountSectorRotation(find, archive) {
         byId("content").hidden = false;
         for (const button of periodButtons) button.addEventListener("click", () => setWindow(Number(button.dataset.months)));
         setWindow(1);
-        new ResizeObserver(display).observe(byId("content"));
+        new ResizeObserver(comparison.render).observe(byId("content"));
     }
 
     async function load() {

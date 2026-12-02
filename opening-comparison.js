@@ -20,6 +20,9 @@ const openingComparison = (() => {
     let archived = null;
     let archivedFromRefresh = false;
     let archiveRequest;
+    const yieldComparison = createChartComparison();
+    const trackerComparison = createChartComparison();
+    const rotationComparison = createChartComparison();
 
     for (const card of get("today-cards").querySelectorAll(":scope > section.card[aria-labelledby]")) {
         if (!card.id) card.id = card.getAttribute("aria-labelledby").split(/\s+/)[0] + "-card";
@@ -39,9 +42,9 @@ const openingComparison = (() => {
     function mountColumns(prefix, snapshot) {
         const find = (id) => get(prefix + id);
         const warm = prefix === "previous-";
-        mountYield(find, snapshot?.yields, warm);
-        mountMarketTracker(find, snapshot?.probabilities, warm);
-        mountSectorRotation(find, snapshot?.rotation);
+        mountYield(find, warm ? snapshot.yields : undefined, warm, yieldComparison.addPanel());
+        mountMarketTracker(find, warm ? snapshot.probabilities : undefined, warm, trackerComparison.addPanel());
+        mountSectorRotation(find, warm ? snapshot.rotation : undefined, rotationComparison.addPanel());
     }
 
     function isTimestamp(value) {
@@ -98,6 +101,9 @@ const openingComparison = (() => {
         if (next === enabled) return;
         enabled = next;
         document.body.dataset.compare = String(enabled);
+        for (const comparison of [yieldComparison, trackerComparison, rotationComparison]) {
+            comparison.setEnabled(enabled);
+        }
         cancelNudge();
         showingPrevious = false;
         if (enabled) loadArchive();

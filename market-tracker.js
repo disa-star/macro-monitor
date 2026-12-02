@@ -1,6 +1,6 @@
 "use strict";
 
-function mountMarketTracker(find, archive, warm) {
+function mountMarketTracker(find, archive, warm, comparison) {
     const byId = (name) => find(`tracker-${name}`);
     const buttons = [...byId("content").querySelectorAll("[data-tracker-view]")];
     const quarter = byId("quarter");
@@ -30,7 +30,7 @@ function mountMarketTracker(find, archive, warm) {
         if (!width) return;
 
         const height = width < 550 ? 175 : 225;
-        const x = (value) => 43 + (width - 66) * (value - left) / (right - left);
+        const x = (value) => left === right ? width / 2 : 43 + (width - 66) * (value - left) / (right - left);
         const y = (value) => height - 29 - (height - 42) * (value - low) / (high - low);
         const style = { fill: warm ? "#715947" : "#525e72", "font-size": width < 400 ? 9 : 11 };
         const nodes = [];
@@ -53,19 +53,25 @@ function mountMarketTracker(find, archive, warm) {
             "stroke-dasharray": dash, "stroke-linejoin": "round", "stroke-linecap": "round" });
     }
 
-    function drawMoves({ history }) {
+    function drawMoves({ history }, sources) {
         const times = history.map(({ date }) => Date.parse(date));
-        const labels = [times[0], times[Math.floor(times.length / 2)], times.at(-1)]
-            .map((time) => [time, monthDay.format(time)]);
+        const dates = chartDateTicks(sources.flatMap(({ contract }) => contract.history.map(({ date }) => date)));
+        const labels = dates.map((time) => [time, monthDay.format(time)]);
         const ticks = [0, 25, 50, 75, 100].map((value) => [value, `${value}%`]);
-        plot(moveChart, times[0], times.at(-1), 0, 100, ticks, labels, (x, y) => [
+        plot(moveChart, dates[0], dates.at(-1), 0, 100, ticks, labels, (x, y) => [
             trace(history.map(({ cut }, index) => [times[index], cut]), x, y, cutColor, "5 3"),
             trace(history.map(({ hike }, index) => [times[index], hike]), x, y, hikeColor),
         ]);
     }
 
-    function drawRanges(contract) {
-        const bars = contract.ranges.map(({ range, probability }) => {
+    function drawRanges(contract, sources) {
+        const probabilities = new Map(contract.ranges.map(({ range, probability }) => [range, probability]));
+        const bound = (range) => Number(range.match(/-?\d+(?:\.\d+)?/)?.[0]);
+        const edge = (range) => range.startsWith("<") ? -1 : Number(range.startsWith(">"));
+        const ranges = [...new Set(sources.flatMap(({ contract }) => contract.ranges.map(({ range }) => range)))]
+            .sort((a, b) => bound(a) - bound(b) || edge(a) - edge(b) || a.localeCompare(b));
+        const bars = ranges.map((range) => {
+            const probability = probabilities.get(range);
             const item = document.createElement("li");
             const label = document.createElement("span");
             label.textContent = range.replaceAll("bps", "").replaceAll(" - ", "–") + " bp";
@@ -74,20 +80,24 @@ function mountMarketTracker(find, archive, warm) {
             track.setAttribute("aria-hidden", "true");
             const bar = document.createElement("span");
             bar.className = "tracker-bar-fill";
-            bar.style.width = `${probability}%`;
-            track.append(bar);
+            if (probability !== undefined) {
+                bar.style.width = `${probability}%`;
+                track.append(bar);
+            }
             const value = document.createElement("span");
-            value.textContent = number(probability);
+            value.textContent = probability === undefined ? "—" : number(probability);
             item.append(label, track, value);
             return item;
         });
         byId("range-bars").replaceChildren(...bars);
     }
 
-    function drawPath(contracts) {
+    function drawPath(contracts, sources) {
         const points = contracts.map(({ sofr }) => sofr);
-        const lowest = Math.min(...points.map(({ expected, p25 }) => Math.min(expected, p25)));
-        const highest = Math.max(...points.map(({ expected, p75 }) => Math.max(expected, p75)));
+        const sharedContracts = sources.flatMap((source) => source.contracts);
+        const values = sharedContracts.flatMap(({ sofr: { expected, p25, p75 } }) => [expected, p25, p75]);
+        const lowest = Math.min(...values);
+        const highest = Math.max(...values);
         const step = [0.1, 0.25, 0.5, 1, 2, 5].find((size) => (highest - lowest) / size <= 4) ?? 10;
         const first = Math.floor((lowest - step * .1) / step);
         const last = Math.ceil((highest + step * .1) / step);
@@ -95,14 +105,16 @@ function mountMarketTracker(find, archive, warm) {
             const rate = (first + index) * step;
             return [rate, number(rate)];
         });
-        const labels = contracts.map(({ start }, index) => [index, monthYear.format(Date.parse(start))]);
-        plot(pathChart, 0, points.length - 1, first * step, last * step, ticks, labels, (x, y) => {
-            const top = points.map(({ p75 }, index) => `${x(index)},${y(p75)}`);
-            const bottom = points.map(({ p25 }, index) => `${x(index)},${y(p25)}`).reverse();
+        const dates = chartDateTicks(sharedContracts.map(({ start }) => start), 4);
+        const labels = dates.map((date) => [date, monthYear.format(date)]);
+        const times = contracts.map(({ start }) => Date.parse(start));
+        plot(pathChart, dates[0], dates.at(-1), first * step, last * step, ticks, labels, (x, y) => {
+            const top = points.map(({ p75 }, index) => `${x(times[index])},${y(p75)}`);
+            const bottom = points.map(({ p25 }, index) => `${x(times[index])},${y(p25)}`).reverse();
             const band = svg("polygon", { points: [...top, ...bottom].join(" "), fill: warm ? "#DBA786" : "#9AA2B2", opacity: .32 });
-            const expected = trace(points.map((point, index) => [index, point.expected]), x, y, pathColor);
+            const expected = trace(points.map((point, index) => [times[index], point.expected]), x, y, pathColor);
             const estimates = points.map(({ expected, p25, p75 }, index) => {
-                const dot = svg("circle", { cx: x(index), cy: y(expected), r: 3, fill: pathColor });
+                const dot = svg("circle", { cx: x(times[index]), cy: y(expected), r: 3, fill: pathColor });
                 dot.append(svg("title", {}, `${contracts[index].start} · ${number(expected)} · P25–P75: ${number(p25)}–${number(p75)}`));
                 return dot;
             });
@@ -114,9 +126,11 @@ function mountMarketTracker(find, archive, warm) {
         let view = "path";
         const selected = () => data.contracts[quarter.selectedIndex];
 
-        function renderChart() {
-            if (view === "moves") drawMoves(selected());
-            if (view === "path") drawPath(data.contracts);
+        function renderChart(sources) {
+            const contract = selected();
+            if (view === "moves") drawMoves(contract, sources);
+            if (view === "ranges") drawRanges(contract, sources);
+            if (view === "path") drawPath(data.contracts, sources);
         }
 
         function render() {
@@ -130,10 +144,8 @@ function mountMarketTracker(find, archive, warm) {
                 const { cut, hike } = contract.history.at(-1);
                 byId("cut").textContent = number(cut);
                 byId("hike").textContent = number(hike);
-            } else if (view === "ranges") {
-                drawRanges(contract);
             }
-            renderChart();
+            comparison.update({ contract, contracts: data.contracts }, renderChart);
         }
 
         for (const contract of data.contracts) quarter.add(new Option(contract.start, contract.start));
@@ -148,7 +160,7 @@ function mountMarketTracker(find, archive, warm) {
         byId("observation").textContent = `Data as of ${data.date} · Current target ${target.join("–")}`;
         byId("content").hidden = false;
         render();
-        new ResizeObserver(renderChart).observe(byId("content"));
+        new ResizeObserver(comparison.render).observe(byId("content"));
     }
 
     async function loadTracker() {

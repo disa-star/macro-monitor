@@ -44,7 +44,45 @@ function renderYieldLegend(legend, curves, styles) {
     }
 }
 
-function drawYieldChart(chart, { tenors, curves }, styles, warm) {
+function createChartComparison() {
+    const panels = [];
+    let enabled = false;
+    const redraw = () => panels.forEach((panel) => panel.render());
+
+    return {
+        addPanel() {
+            const panel = {
+                render() {
+                    if (!panel.draw) return;
+                    const sources = enabled ? panels.filter((other) => other.draw) : [panel];
+                    panel.draw(sources.map((source) => source.data));
+                },
+            };
+            panels.push(panel);
+            return {
+                update(data, draw) {
+                    panel.data = data;
+                    panel.draw = draw;
+                    redraw();
+                },
+                render: panel.render,
+            };
+        },
+        setEnabled(next) {
+            enabled = next;
+            redraw();
+        },
+    };
+}
+
+function chartDateTicks(dates, limit = 3) {
+    const times = [...new Set(dates)].sort().map(Date.parse);
+    if (times.length <= limit) return times;
+    return Array.from({ length: limit }, (_, index) =>
+        times[Math.round(index * (times.length - 1) / (limit - 1))]);
+}
+
+function drawYieldChart(chart, { tenors, curves }, styles, warm, values) {
     const width = Math.round(chart.getBoundingClientRect().width);
     if (!width) return;
 
@@ -54,7 +92,6 @@ function drawYieldChart(chart, { tenors, curves }, styles, warm) {
     const right = width - 18;
     const top = 14;
     const bottom = height - (compact ? 58 : 36);
-    const values = curves.flatMap((curve) => curve.yields);
     const smallest = Math.min(...values);
     const largest = Math.max(...values);
     const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10].find((size) => (largest - smallest) / size <= 5) ?? 20;
@@ -139,7 +176,7 @@ function validYieldSnapshot(payload) {
             curve.yields?.length === 14 && curve.yields.every(Number.isFinite));
 }
 
-async function mountYield(find, archive, warm) {
+async function mountYield(find, archive, warm, comparison) {
     const data = await loadWidgetData("yield-curves.json", validYieldSnapshot, archive,
         find("status"), "Treasury yields could not be loaded.");
     if (!data) return;
@@ -149,7 +186,7 @@ async function mountYield(find, archive, warm) {
     const chart = find("curve-chart");
     renderYieldLegend(find("legend"), data.curves, styles);
     find("curve-content").hidden = false;
-    const render = () => drawYieldChart(chart, data, styles, warm);
-    render();
-    new ResizeObserver(render).observe(chart.parentElement);
+    const values = data.curves.flatMap((curve) => curve.yields);
+    comparison.update(values, (sources) => drawYieldChart(chart, data, styles, warm, sources.flat()));
+    new ResizeObserver(comparison.render).observe(chart.parentElement);
 }
