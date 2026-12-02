@@ -56,8 +56,10 @@ def read_rows(rows):
     for row in rows:
         if not row:
             continue
-        if row[0] == "Date" and all(tenor in row for tenor in TENORS):
-            headers = {tenor: len(row) - 1 - row[::-1].index(tenor) for tenor in TENORS}
+        if row[0] == "Date":
+            columns = ["1.5 Mo" if label == "1.5 Month" else label for label in row]
+            if all(tenor in columns for tenor in TENORS):
+                headers = {tenor: len(columns) - 1 - columns[::-1].index(tenor) for tenor in TENORS}
             continue
         if headers is None:
             continue
@@ -82,18 +84,19 @@ def download(url):
 
 
 def fetch_year(year):
+    archive_url = f"{TREASURY}/daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv"
     csv_url = f"{TREASURY}/daily-treasury-rates.csv/{year}/all?{urlencode({'type': DATA_TYPE, '_format': 'csv'})}"
     table_url = f"{TREASURY}/TextView?{urlencode({'type': DATA_TYPE, 'field_tdr_date_value': year})}"
     for attempt in range(2):
-        for url in (csv_url, table_url):
+        for url in (archive_url, csv_url, table_url):
             try:
                 body = download(url)
-                if url == csv_url:
-                    rows = csv.reader(io.StringIO(body))
-                else:
+                if url == table_url:
                     table = TreasuryTable()
                     table.feed(body)
                     rows = table.rows
+                else:
+                    rows = csv.reader(io.StringIO(body))
                 data = {day: yields for day, yields in read_rows(rows).items() if day.year == year}
                 if data:
                     return data
