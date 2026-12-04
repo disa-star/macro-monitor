@@ -101,9 +101,11 @@ function mountMarketTracker(find, archive, warm, comparison) {
         const step = [0.1, 0.25, 0.5, 1, 2, 5].find((size) => (highest - lowest) / size <= 4) ?? 10;
         const first = Math.floor((lowest - step * .1) / step);
         const last = Math.ceil((highest + step * .1) / step);
-        const ticks = Array.from({ length: last - first + 1 }, (_, index) => {
-            const rate = (first + index) * step;
-            return [rate, number(rate)];
+        const tickStep = step / 2;
+        const tickDecimals = Number.isInteger(tickStep * 100) ? 2 : 3;
+        const ticks = Array.from({ length: (last - first) * 2 + 1 }, (_, index) => {
+            const rate = (first * 2 + index) * tickStep;
+            return [rate, `${rate.toFixed(tickDecimals)}%`];
         });
         const dates = chartDateTicks(sharedContracts.map(({ start }) => start), 4);
         const labels = dates.map((date) => [date, monthYear.format(date)]);
