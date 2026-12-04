@@ -78,8 +78,8 @@ const openingComparison = (() => {
             (isoDate.test(item?.session) && isTimestamp(item.updated_at) && item.yields && item.probabilities && item.rotation);
         const valid = (data) => data && validSnapshot(data.previous) && validSnapshot(data.previous_refresh ?? null);
         archiveRequest = repositorySnapshot("opening-snapshots.json", valid).then(({ data }) => {
-            archived = data?.previous ?? data?.previous_refresh;
-            archivedFromRefresh = Boolean(!data?.previous && data?.previous_refresh);
+            archived = data?.previous_refresh ?? data?.previous;
+            archivedFromRefresh = Boolean(data?.previous_refresh);
             if (archived) {
                 const formatted = `北京时间 ${beijingTime.format(new Date(archived.updated_at))}`;
                 get("previous-heading").textContent = archivedFromRefresh ? "上次更新备份" : "上次开盘";
@@ -87,9 +87,9 @@ const openingComparison = (() => {
                 get("previous-cards").hidden = false;
                 mountColumns("previous-", archived);
             } else {
-                get("previous-date").textContent = data ? "暂无开盘快照" : "快照暂不可用";
+                get("previous-date").textContent = data ? "暂无历史备份" : "快照暂不可用";
                 const message = get("previous-message");
-                message.textContent = data ? "上一交易日的开盘前快照尚未保存。"
+                message.textContent = data ? "跨收盘的上次更新备份尚未保存。"
                     : "暂时无法读取开盘快照，请刷新页面重试。";
                 message.hidden = false;
             }

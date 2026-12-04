@@ -42,7 +42,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install NYSE calendar
-        if: inputs.premarket
         run: python -m pip install 'exchange-calendars==4.13.3'
       - name: Check NYSE pre-open window
         id: refresh
@@ -54,28 +53,13 @@ jobs:
           fi
       - name: Download Treasury par yields
         if: steps.refresh.outputs.run == 'true'
-        run: |
-          if [ "$PREMARKET" = true ]; then
-            python update_yield_curves.py --scheduled
-          else
-            python update_yield_curves.py
-          fi
+        run: python update_yield_curves.py
       - name: Download Atlanta Fed market probabilities
-        if: ${{ !cancelled() && steps.refresh.outputs.run == 'true' }}
-        run: |
-          if [ "$PREMARKET" = true ]; then
-            python update_market_tracker.py --scheduled
-          else
-            python update_market_tracker.py
-          fi
+        if: steps.refresh.outputs.run == 'true'
+        run: python update_market_tracker.py
       - name: Download fund NAVs and XSOX and calculate sector rotation
-        if: ${{ !cancelled() && steps.refresh.outputs.run == 'true' }}
-        run: |
-          if [ "$PREMARKET" = true ]; then
-            python update_sector_rotation.py --scheduled
-          else
-            python update_sector_rotation.py
-          fi
+        if: steps.refresh.outputs.run == 'true'
+        run: python update_sector_rotation.py
       - name: Record successful dashboard refresh time
         if: steps.refresh.outputs.run == 'true'
         run: |
