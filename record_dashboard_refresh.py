@@ -58,6 +58,7 @@ def archive_previous_refresh(calendar, refresh, now):
     if not timestamp:
         return
     previous = datetime.fromisoformat(timestamp)
+    # Preserve the left-hand snapshot until a new NYSE close is crossed.
     if not crossed_close(previous, now, calendar):
         return
     archive = json.loads(OPENINGS.read_text(encoding="utf-8")) if OPENINGS.exists() else {
