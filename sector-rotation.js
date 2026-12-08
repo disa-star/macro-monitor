@@ -231,13 +231,10 @@ function mountSectorRotation(find, archive, comparison) {
             const weeklyStart = data.weekly_dates.findIndex((day) => day >= start);
             dates = data.daily_dates.slice(dailyStart);
 
-            // Every window uses the same light filter as the one-month view.
-            trails = sectors.map((sector) => {
-                const points = sector.rotation.slice(weeklyStart);
-                const x = smooth(points.map(([value]) => value), 1);
-                const y = smooth(points.map(([, value]) => value), 1);
-                return { ...sector, trail: x.map((value, index) => [value, y[index]]) };
-            });
+            // Plot exact weekly RRG observations: centered filtering can reverse the final step.
+            trails = sectors.map((sector) => ({
+                ...sector, trail: sector.rotation.slice(weeklyStart)
+            }));
             ordered = sectors.map((sector) => {
                 const indexed = sector.relative.slice(dailyStart).map((value) => 100 * (value / sector.relative[dailyStart]));
                 return { ...sector, indexed, displayed: smooth(indexed, 2) };
@@ -263,7 +260,7 @@ function mountSectorRotation(find, archive, comparison) {
             });
             byId("sectors").append(button);
         }
-        byId("observation").textContent = `Data as of ${data.date}`;
+        byId("observation").textContent = `Data as of ${data.date}${data.latest_week_provisional === true ? " · Partial week" : ""}`;
         byId("content").hidden = false;
         for (const button of periodButtons) button.addEventListener("click", () => setWindow(Number(button.dataset.months)));
         setWindow(1);
