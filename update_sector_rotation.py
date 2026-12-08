@@ -204,7 +204,14 @@ def build_snapshot(data, cutoff):
     for day in common:
         iso_year, iso_week, _ = day.isocalendar()
         weeks[iso_year, iso_week] = day
+    # Completed weeks keep their last trading observation. The current week
+    # contributes one provisional observation, replaced as new closes arrive.
     weekly = list(weeks.values())
+    last = common[-1]
+    latest_week_provisional = any(
+        is_nyse_session(last + timedelta(days=offset))
+        for offset in range(1, 7 - last.weekday())
+    )
     trail = [day for day in weekly if day >= window_start]
     if len(trail) < 2:
         raise ValueError("The six-month window lacks enough weekly observations")
@@ -221,6 +228,7 @@ def build_snapshot(data, cutoff):
         })
     return {
         "date": common[-1].isoformat(), "benchmark": BENCHMARK,
+        "latest_week_provisional": latest_week_provisional,
         "daily_dates": [day.isoformat() for day in daily],
         "weekly_dates": [day.isoformat() for day in trail],
         "sectors": sectors,
