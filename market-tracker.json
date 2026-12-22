@@ -1,15 +1,10 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-21",
   "current_target_bps": "400 - 425",
   "contracts": [
     {
       "start": "2027-03-17",
       "history": [
-        {
-          "date": "2026-11-06",
-          "cut": 18.75718,
-          "hike": 57.13768
-        },
         {
           "date": "2026-11-09",
           "cut": 15.47965,
@@ -154,72 +149,72 @@
           "date": "2026-12-18",
           "cut": 3.007133,
           "hike": 93.47398
+        },
+        {
+          "date": "2026-12-21",
+          "cut": 2.446963,
+          "hike": 94.20447
         }
       ],
       "ranges": [
         {
           "range": "< 275bps",
-          "probability": 1.485392
+          "probability": 1.343781
         },
         {
           "range": "275bps - 300bps",
-          "probability": 0.2314428
+          "probability": 0.3485689
         },
         {
           "range": "300bps - 325bps",
-          "probability": 0.1195704
+          "probability": 0.1374531
         },
         {
           "range": "325bps - 350bps",
-          "probability": 0.1628967
+          "probability": 0.06646313
         },
         {
           "range": "350bps - 375bps",
-          "probability": 0.3168922
+          "probability": 0.1250688
         },
         {
           "range": "375bps - 400bps",
-          "probability": 0.6909392
+          "probability": 0.4256274
         },
         {
           "range": "400bps - 425bps",
-          "probability": 3.51888
+          "probability": 3.348573
         },
         {
           "range": "425bps - 450bps",
-          "probability": 17.0999
+          "probability": 15.2166
         },
         {
           "range": "450bps - 475bps",
-          "probability": 47.01484
+          "probability": 47.88584
         },
         {
           "range": "475bps - 500bps",
-          "probability": 24.72214
+          "probability": 27.10476
         },
         {
           "range": "500bps - 525bps",
-          "probability": 2.397905
+          "probability": 1.761321
         },
         {
           "range": "> 525bps",
-          "probability": 2.239193
+          "probability": 2.235947
         }
       ],
       "sofr": {
-        "expected": 4.609483,
-        "p25": 4.510905952,
-        "p75": 4.773184293
+        "expected": 4.6246030000000005,
+        "p25": 4.534195403,
+        "p75": 4.778924294
       }
     },
     {
       "start": "2027-06-16",
       "history": [
-        {
-          "date": "2026-11-06",
-          "cut": 24.6795,
-          "hike": 62.48742
-        },
         {
           "date": "2026-11-09",
           "cut": 21.82361,
@@ -364,108 +359,92 @@
           "date": "2026-12-18",
           "cut": 9.68272,
           "hike": 85.86015
+        },
+        {
+          "date": "2026-12-21",
+          "cut": 8.673782,
+          "hike": 86.81921
         }
       ],
       "ranges": [
         {
-          "range": "< 150bps",
-          "probability": 1.294967
-        },
-        {
-          "range": "150bps - 175bps",
-          "probability": 0.178195
-        },
-        {
-          "range": "175bps - 200bps",
-          "probability": 0.1285526
-        },
-        {
-          "range": "200bps - 225bps",
-          "probability": 0.0914072
-        },
-        {
-          "range": "225bps - 250bps",
-          "probability": 0.08042321
+          "range": "< 250bps",
+          "probability": 1.413045
         },
         {
           "range": "250bps - 275bps",
-          "probability": 0.1193822
+          "probability": 0.3570741
         },
         {
           "range": "275bps - 300bps",
-          "probability": 0.2997408
+          "probability": 0.5535106
         },
         {
           "range": "300bps - 325bps",
-          "probability": 0.8171203
+          "probability": 0.8395034
         },
         {
           "range": "325bps - 350bps",
-          "probability": 1.688104
+          "probability": 1.236388
         },
         {
           "range": "350bps - 375bps",
-          "probability": 2.354113
+          "probability": 1.746025
         },
         {
           "range": "375bps - 400bps",
-          "probability": 2.630716
+          "probability": 2.528235
         },
         {
           "range": "400bps - 425bps",
-          "probability": 4.457133
+          "probability": 4.507009
         },
         {
           "range": "425bps - 450bps",
-          "probability": 10.60719
+          "probability": 9.654968
         },
         {
           "range": "450bps - 475bps",
-          "probability": 18.81448
+          "probability": 17.83285
         },
         {
           "range": "475bps - 500bps",
-          "probability": 21.46455
+          "probability": 22.46106
         },
         {
           "range": "500bps - 525bps",
-          "probability": 16.69213
+          "probability": 18.12419
         },
         {
           "range": "525bps - 550bps",
-          "probability": 9.582075
+          "probability": 9.838144
         },
         {
           "range": "550bps - 575bps",
-          "probability": 4.245352
+          "probability": 4.239251
         },
         {
           "range": "575bps - 600bps",
-          "probability": 1.686864
+          "probability": 1.922315
         },
         {
           "range": "600bps - 625bps",
-          "probability": 0.8816217
+          "probability": 1.061366
         },
         {
           "range": "> 625bps",
-          "probability": 1.885888
+          "probability": 1.685066
         }
       ],
       "sofr": {
-        "expected": 4.754418,
-        "p25": 4.504204505000001,
-        "p75": 5.136299106
+        "expected": 4.783758000000001,
+        "p25": 4.537999081,
+        "p75": 5.150333511
       }
     },
     {
       "start": "2027-09-15",
       "history": [
-        {
-          "date": "2026-11-06",
-          "cut": 28.13955,
-          "hike": 60.96633
-        },
         {
           "date": "2026-11-09",
           "cut": 26.17073,
@@ -610,132 +589,128 @@
           "date": "2026-12-18",
           "cut": 15.0612,
           "hike": 79.43533
+        },
+        {
+          "date": "2026-12-21",
+          "cut": 14.24546,
+          "hike": 80.44214
         }
       ],
       "ranges": [
         {
-          "range": "< 75bps",
-          "probability": 1.276052
-        },
-        {
-          "range": "75bps - 100bps",
-          "probability": 0.3664693
+          "range": "< 100bps",
+          "probability": 1.636971
         },
         {
           "range": "100bps - 125bps",
-          "probability": 0.3747262
+          "probability": 0.4013923
         },
         {
           "range": "125bps - 150bps",
-          "probability": 0.3488181
+          "probability": 0.348314
         },
         {
           "range": "150bps - 175bps",
-          "probability": 0.299886
+          "probability": 0.2771218
         },
         {
           "range": "175bps - 200bps",
-          "probability": 0.2520159
+          "probability": 0.2231168
         },
         {
           "range": "200bps - 225bps",
-          "probability": 0.2428182
+          "probability": 0.2214703
         },
         {
           "range": "225bps - 250bps",
-          "probability": 0.3329652
+          "probability": 0.3118577
         },
         {
           "range": "250bps - 275bps",
-          "probability": 0.6071531
+          "probability": 0.5435021
         },
         {
           "range": "275bps - 300bps",
-          "probability": 1.113785
+          "probability": 0.9484323
         },
         {
           "range": "300bps - 325bps",
-          "probability": 1.745281
+          "probability": 1.481595
         },
         {
           "range": "325bps - 350bps",
-          "probability": 2.247091
+          "probability": 2.015218
         },
         {
           "range": "350bps - 375bps",
-          "probability": 2.563913
+          "probability": 2.509668
         },
         {
           "range": "375bps - 400bps",
-          "probability": 3.290224
+          "probability": 3.326801
         },
         {
           "range": "400bps - 425bps",
-          "probability": 5.503478
+          "probability": 5.312401
         },
         {
           "range": "425bps - 450bps",
-          "probability": 9.527003
+          "probability": 9.025448
         },
         {
           "range": "450bps - 475bps",
-          "probability": 13.66177
+          "probability": 13.31836
         },
         {
           "range": "475bps - 500bps",
-          "probability": 15.15703
+          "probability": 15.42229
         },
         {
           "range": "500bps - 525bps",
-          "probability": 13.12887
+          "probability": 13.73296
         },
         {
           "range": "525bps - 550bps",
-          "probability": 9.42543
+          "probability": 9.777143
         },
         {
           "range": "550bps - 575bps",
-          "probability": 6.234727
+          "probability": 6.239149
         },
         {
           "range": "575bps - 600bps",
-          "probability": 4.181636
+          "probability": 4.173131
         },
         {
           "range": "600bps - 625bps",
-          "probability": 2.85207
+          "probability": 3.017794
         },
         {
           "range": "625bps - 650bps",
-          "probability": 1.876763
+          "probability": 2.113343
         },
         {
           "range": "650bps - 675bps",
-          "probability": 1.169227
+          "probability": 1.332052
         },
         {
           "range": "675bps - 700bps",
-          "probability": 0.7106003
+          "probability": 0.7708693
         },
         {
           "range": "> 700bps",
-          "probability": 1.510208
+          "probability": 1.519595
         }
       ],
       "sofr": {
-        "expected": 4.763625,
-        "p25": 4.3814368120000005,
-        "p75": 5.318552659
+        "expected": 4.798501,
+        "p25": 4.414673331,
+        "p75": 5.338572567
       }
     },
     {
       "start": "2027-12-15",
       "history": [
-        {
-          "date": "2026-11-06",
-          "cut": 31.05235,
-          "hike": 58.51767
-        },
         {
           "date": "2026-11-09",
           "cut": 29.96093,
@@ -880,138 +855,139 @@
           "date": "2026-12-18",
           "cut": 20.13657,
           "hike": 73.50871
+        },
+        {
+          "date": "2026-12-21",
+          "cut": 19.1656,
+          "hike": 74.85162
         }
       ],
       "ranges": [
         {
           "range": "< 50bps",
-          "probability": 1.302916
+          "probability": 1.252251
         },
         {
           "range": "50bps - 75bps",
-          "probability": 0.4362838
+          "probability": 0.4019274
         },
         {
           "range": "75bps - 100bps",
-          "probability": 0.4868849
+          "probability": 0.4511423
         },
         {
           "range": "100bps - 125bps",
-          "probability": 0.5033796
+          "probability": 0.4716516
         },
         {
           "range": "125bps - 150bps",
-          "probability": 0.4914598
+          "probability": 0.4654469
         },
         {
           "range": "150bps - 175bps",
-          "probability": 0.4765239
+          "probability": 0.4507618
         },
         {
           "range": "175bps - 200bps",
-          "probability": 0.5018017
+          "probability": 0.4633089
         },
         {
           "range": "200bps - 225bps",
-          "probability": 0.6186838
+          "probability": 0.5524319
         },
         {
           "range": "225bps - 250bps",
-          "probability": 0.8653296
+          "probability": 0.7662435
         },
         {
           "range": "250bps - 275bps",
-          "probability": 1.234377
+          "probability": 1.119743
         },
         {
           "range": "275bps - 300bps",
-          "probability": 1.654473
+          "probability": 1.561691
         },
         {
           "range": "300bps - 325bps",
-          "probability": 2.034013
+          "probability": 1.991632
         },
         {
           "range": "325bps - 350bps",
-          "probability": 2.386537
+          "probability": 2.371914
         },
         {
           "range": "350bps - 375bps",
-          "probability": 2.958395
+          "probability": 2.885201
         },
         {
           "range": "375bps - 400bps",
-          "probability": 4.185503
+          "probability": 3.960234
         },
         {
           "range": "400bps - 425bps",
-          "probability": 6.354716
+          "probability": 5.98278
         },
         {
           "range": "425bps - 450bps",
-          "probability": 9.131853
+          "probability": 8.77234
         },
         {
           "range": "450bps - 475bps",
-          "probability": 11.4619
+          "probability": 11.32982
         },
         {
           "range": "475bps - 500bps",
-          "probability": 12.19769
+          "probability": 12.36981
         },
         {
           "range": "500bps - 525bps",
-          "probability": 11.00468
+          "probability": 11.34162
         },
         {
           "range": "525bps - 550bps",
-          "probability": 8.598899
+          "probability": 8.887178
         },
         {
           "range": "550bps - 575bps",
-          "probability": 6.081904
+          "probability": 6.229483
         },
         {
           "range": "575bps - 600bps",
-          "probability": 4.149684
+          "probability": 4.222944
         },
         {
           "range": "600bps - 625bps",
-          "probability": 2.893814
+          "probability": 3.002742
         },
         {
           "range": "625bps - 650bps",
-          "probability": 2.097648
+          "probability": 2.285338
         },
         {
           "range": "650bps - 675bps",
-          "probability": 1.547993
+          "probability": 1.776511
         },
         {
           "range": "675bps - 700bps",
-          "probability": 1.136445
+          "probability": 1.33955
         },
         {
           "range": "700bps - 725bps",
-          "probability": 0.8246407
+          "probability": 0.9590113
         },
         {
           "range": "725bps - 750bps",
-          "probability": 0.5951268
+          "probability": 0.6555921
         },
         {
-          "range": "750bps - 775bps",
-          "probability": 0.4311506
-        },
-        {
-          "range": "> 775bps",
-          "probability": 1.355279
+          "range": "> 750bps",
+          "probability": 1.679685
         }
       ],
       "sofr": {
-        "expected": 4.704769,
-        "p25": 4.19978612,
-        "p75": 5.377376965
+        "expected": 4.749613,
+        "p25": 4.244904937,
+        "p75": 5.410862495
       }
     }
   ]
